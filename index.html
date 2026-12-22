@@ -1,444 +1,261 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CRYPTO AI PRO</title>
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#08111f;color:#eef4ff;font-family:Arial,sans-serif}
-header{background:#101e32;text-align:center;padding:18px;border-bottom:2px solid #20c997}
-h1{color:#25d6a0;margin:0;font-size:25px}
-.sub{color:#aabbd0;font-size:12px;margin-top:6px}
-main{padding:12px;max-width:900px;margin:auto}
-.panel{background:#132238;border:1px solid #263b56;border-radius:12px;padding:13px;margin:12px 0}
-h2{font-size:17px;color:#55d9b0;margin:0 0 12px}
-select,button{background:#0b192b;color:white;border:1px solid #42617f;padding:11px;border-radius:8px;font-size:14px}
-button{background:#087d62;font-weight:bold}
-button:disabled{opacity:.5}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-.row>*{flex:1;min-width:110px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat{background:#0b1728;border-radius:9px;padding:12px 5px;text-align:center}
-.stat b{display:block;font-size:21px;color:#45dfb0}
-.stat span{font-size:11px;color:#b8c8dc}
-.small{font-size:12px;color:#9eb2c9}
-#chart{width:100%;height:340px}
-.signal{background:#0b192b;border:1px solid #29425f;border-radius:10px;padding:13px;margin:10px 0}
-.signal h3{margin:0 0 8px;font-size:17px}
-.buy{color:#36e3a0}.sell{color:#ff7777}
-.details{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;font-size:13px;margin:10px 0}
-.details div{background:#142941;padding:9px;border-radius:7px;overflow-wrap:anywhere}
-.details b{display:block;color:#9eb5ce;font-size:11px;margin-bottom:4px}
-.progress{height:8px;background:#263950;border-radius:8px;overflow:hidden;margin:8px 0}
-.progress div{height:100%;background:#22d5a0}
-.history-item{border-bottom:1px solid #30445c;padding:10px 0;font-size:13px}
-.green{color:#36e3a0}.red{color:#ff7777}
-.price-row{padding:7px 2px;border-bottom:1px solid #263b56;font-size:13px}
-footer{text-align:center;color:#8196ad;font-size:11px;padding:20px}
+body{margin:0;background:#07111f;color:#fff;font-family:Arial,sans-serif;padding:14px}
+header{text-align:center;padding:12px 0}
+h1{color:#00e5a0;margin:5px;font-size:27px}
+.sub{color:#b5c5d8;font-size:13px}
+.panel{background:#122238;border:1px solid #263d59;border-radius:12px;padding:14px;margin:12px 0}
+h3{margin:0 0 12px;color:#00e5a0}
+.status{color:#00e5a0;font-weight:bold}
+select,button{background:#203b59;color:white;border:1px solid #42617e;border-radius:8px;padding:11px;font-size:15px}
+select{width:100%;margin:6px 0}
+button{cursor:pointer;margin:4px}
+button.active{background:#00a879;border-color:#00e5a0}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#chart{height:370px;width:100%}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.stat{background:#1b3049;border-radius:9px;padding:12px;text-align:center}
+.stat strong{display:block;font-size:22px;color:#00e5a0;margin-top:5px}
+.signal{padding:12px;border-bottom:1px solid #34465b}
+.buy{color:#00e5a0;font-weight:bold}
+.sell{color:#ff6677;font-weight:bold}
+.small{font-size:12px;color:#a9bbd0}
+#message{color:#ffd166;font-size:13px}
 </style>
 </head>
 <body>
+
 <header>
 <h1>CRYPTO AI PRO</h1>
 <div class="sub">BINANCE CRYPTO TRADING SIGNAL APP</div>
 <div class="sub">15 MINUTES + 1 HOUR LIVE MARKET</div>
 </header>
-<main>
 
 <div class="panel">
-<h2>Market Status</h2>
-<div id="status" class="small">Market data loading...</div>
-<div id="updated" class="small"></div>
+<h3>MARKET STATUS</h3>
+<div class="status" id="marketStatus">Connecting to Binance...</div>
+<div class="small" id="updated">Waiting for market data</div>
 </div>
 
 <div class="panel">
-<h2>Trading Statistics</h2>
-<div class="stats">
-<div class="stat"><b id="t1">0</b><span>Target 1 Hits</span></div>
-<div class="stat"><b id="t2">0</b><span>Target 2 Hits</span></div>
-<div class="stat"><b id="t3">0</b><span>Target 3 Hits</span></div>
-<div class="stat"><b id="sl">0</b><span>Stop Loss</span></div>
-<div class="stat"><b id="completed">0</b><span>Completed</span></div>
-<div class="stat"><b id="active">0</b><span>Active Signals</span></div>
-</div>
-</div>
-
-<div class="panel">
-<h2>Live Candlestick Chart</h2>
-<div class="row">
-<select id="coinSelect" aria-label="Select coin"></select>
-<select id="frameSelect" aria-label="Select timeframe">
-<option value="15m">15 MINUTES</option>
-<option value="1h">1 HOUR</option>
+<h3>LIVE CANDLESTICK CHART</h3>
+<label>Select Coin</label>
+<select id="coin">
+<option value="BTCUSDT">BTC / USDT</option>
+<option value="ETHUSDT">ETH / USDT</option>
+<option value="BNBUSDT">BNB / USDT</option>
+<option value="SOLUSDT">SOL / USDT</option>
+<option value="XRPUSDT">XRP / USDT</option>
+<option value="ADAUSDT">ADA / USDT</option>
+<option value="DOGEUSDT">DOGE / USDT</option>
+<option value="TRXUSDT">TRX / USDT</option>
+<option value="LINKUSDT">LINK / USDT</option>
+<option value="AVAXUSDT">AVAX / USDT</option>
+<option value="DOTUSDT">DOT / USDT</option>
+<option value="NEARUSDT">NEAR / USDT</option>
+<option value="ATOMUSDT">ATOM / USDT</option>
+<option value="LTCUSDT">LTC / USDT</option>
+<option value="BCHUSDT">BCH / USDT</option>
+<option value="ETCUSDT">ETC / USDT</option>
 </select>
+
+<div class="controls">
+<button id="tf15" class="active" onclick="changeTF('15m')">15 MINUTES</button>
+<button id="tf1" onclick="changeTF('1h')">1 HOUR</button>
 </div>
-<div class="small" style="margin:10px 0">Green = Price Up | Red = Price Down</div>
+
 <div id="chart"></div>
-<div class="small">EMA 9 और EMA 21 की लाइन | BUY नीचे | SELL ऊपर</div>
+<div id="message">Loading chart...</div>
+<div class="small">Green candle = Price Up | Red candle = Price Down</div>
+<div class="small">Green line = EMA 9 | Blue line = EMA 21</div>
 </div>
 
 <div class="panel">
-<h2>Mobile Notifications</h2>
-<p class="small">नया BUY या SELL सिग्नल बनने पर नोटिफिकेशन पाने के लिए अनुमति दें।</p>
-<button id="notifyBtn" onclick="enableNotifications()">Enable Notifications</button>
-<div id="notifyStatus" class="small"></div>
+<h3>MOBILE NOTIFICATIONS</h3>
+<button onclick="enableNotifications()">ENABLE NOTIFICATIONS</button>
+<div class="small" id="notifyStatus">Allow notifications to receive alerts while this page is open.</div>
 </div>
 
 <div class="panel">
-<h2>Live Market Prices</h2>
-<div id="prices" class="small">Loading...</div>
+<h3>MARKET PRICE</h3>
+<div id="price">Loading...</div>
 </div>
 
 <div class="panel">
-<h2>Active Trading Signals</h2>
-<div class="row">
-<button id="allBtn" onclick="setFilter('ALL')">ALL</button>
-<button id="15Btn" onclick="setFilter('15m')">15 MIN</button>
-<button id="1hBtn" onclick="setFilter('1h')">1 HOUR</button>
+<h3>ACTIVE TRADING SIGNAL</h3>
+<div class="controls">
+<button class="active" onclick="filterSignals('ALL',this)">ALL</button>
+<button onclick="filterSignals('15m',this)">15 MINUTES</button>
+<button onclick="filterSignals('1h',this)">1 HOUR</button>
 </div>
-<div id="signals"></div>
+<div id="signals">Loading signals...</div>
 </div>
 
 <div class="panel">
-<h2>Signal History</h2>
-<div id="history"></div>
-<button onclick="clearHistory()">Clear Completed History</button>
+<h3>SIGNAL HISTORY</h3>
+<div id="history">No completed trades yet.</div>
+<button onclick="clearHistory()">CLEAR COMPLETED HISTORY</button>
 </div>
-
-<div class="panel small">
-Signal calculation: EMA 9 / EMA 21 + RSI 14.
-Signals are generated from completed candles.
-This application does not place real trades.
-</div>
-
-</main>
-<footer>
-CRYPTO AI PRO<br>
-Informational signals only. Trading involves risk.
-</footer>
 
 <script>
-const coins=[
-"BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT",
-"XRPUSDT","ADAUSDT","AVAXUSDT","LINKUSDT",
-"NEARUSDT","DOGEUSDT","DOTUSDT","LTCUSDT",
-"TRXUSDT","ATOMUSDT","UNIUSDT","SUIUSDT"
-];
+const coins=['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','TRXUSDT','LINKUSDT','AVAXUSDT','DOTUSDT','NEARUSDT','ATOMUSDT','LTCUSDT','BCHUSDT','ETCUSDT'];
 
-let prices={};
-let records=[];
-let lastCandles={};
-let filter="ALL";
-let busy=false;
-let chart=null,candleSeries=null,ema9Series=null,ema21Series=null;
+let timeframe='15m';
+let chart,candleSeries,ema9Series,ema21Series;
+let allSignals=[];
+let activeFilter='ALL';
+let lastAlert='';
+let currentCandles=[];
 
-try{
-records=JSON.parse(localStorage.getItem("cryptoRecords")||"[]");
-lastCandles=JSON.parse(localStorage.getItem("cryptoLastCandles")||"{}");
-}catch(e){records=[];lastCandles={};}
-
-const coinSelect=document.getElementById("coinSelect");
-coins.forEach(c=>{
-let o=document.createElement("option");
-o.value=c;o.textContent=c.replace("USDT","/USDT");
-coinSelect.appendChild(o);
-});
-
-function save(){
-localStorage.setItem("cryptoRecords",JSON.stringify(records));
-localStorage.setItem("cryptoLastCandles",JSON.stringify(lastCandles));
-}
-
-function formatPrice(n){
-if(!Number.isFinite(Number(n)))return "-";
-let x=Number(n);
-let digits=x>=1000?2:x>=1?4:x>=0.1?5:x>=0.01?6:8;
-return x.toFixed(digits);
+function makeChart(){
+ const el=document.getElementById('chart');
+ chart=LightweightCharts.createChart(el,{
+  width:el.clientWidth,
+  height:370,
+  layout:{background:{color:'#122238'},textColor:'#dce7f5'},
+  grid:{vertLines:{color:'#263d59'},horzLines:{color:'#263d59'}},
+  rightPriceScale:{borderColor:'#52677e'},
+  timeScale:{borderColor:'#52677e',timeVisible:true},
+  crosshair:{mode:1}
+ });
+ candleSeries=chart.addCandlestickSeries({
+  upColor:'#00c98b',downColor:'#ff5364',
+  borderUpColor:'#00c98b',borderDownColor:'#ff5364',
+  wickUpColor:'#00c98b',wickDownColor:'#ff5364'
+ });
+ ema9Series=chart.addLineSeries({color:'#00e5a0',lineWidth:2});
+ ema21Series=chart.addLineSeries({color:'#49a5ff',lineWidth:2});
+ window.addEventListener('resize',()=>{
+  chart.applyOptions({width:el.clientWidth});
+ });
 }
 
 function ema(values,period){
-let k=2/(period+1),v=values[0];
-for(let i=1;i<values.length;i++)v=values[i]*k+v*(1-k);
-return v;
-}
-
-function emaArray(values,period){
-let k=2/(period+1),v=values[0];
-return values.map((x,i)=>{
-if(i===0)return v;
-v=x*k+v*(1-k);
-return v;
-});
-}
-
-function rsi(values){
-let gains=0,losses=0;
-for(let i=values.length-14;i<values.length;i++){
-let d=values[i]-values[i-1];
-if(d>0)gains+=d;else losses-=d;
-}
-if(losses===0)return 100;
-return 100-100/(1+gains/losses);
-}
-
-function stats(){
-let t1=0,t2=0,t3=0,sl=0,completed=0,active=0;
-records.forEach(s=>{
-if(s.hit1)t1++;
-if(s.hit2)t2++;
-if(s.hit3)t3++;
-if(s.status==="STOP LOSS")sl++;
-if(s.status!=="ACTIVE")completed++;
-else active++;
-});
-document.getElementById("t1").textContent=t1;
-document.getElementById("t2").textContent=t2;
-document.getElementById("t3").textContent=t3;
-document.getElementById("sl").textContent=sl;
-document.getElementById("completed").textContent=completed;
-document.getElementById("active").textContent=active;
-}
-
-function render(){
-stats();
-let list=records.filter(s=>s.status==="ACTIVE"&&(filter==="ALL"||s.frame===filter));
-let html="";
-if(!list.length)html='<p class="small">अभी कोई सक्रिय सिग्नल नहीं है।</p>';
-list.slice().reverse().forEach(s=>{
-let hits=[s.hit1,s.hit2,s.hit3].filter(Boolean).length;
-html+=`<div class="signal">
-<h3>${s.coin.replace("USDT","/USDT")} <span class="${s.side==="BUY"?"buy":"sell"}">${s.side}</span></h3>
-<div class="small">Time Frame: ${s.frame} | ${new Date(s.time).toLocaleString()}</div>
-<div class="details">
-<div><b>ENTRY</b>${formatPrice(s.entry)}</div>
-<div><b>STOP LOSS</b>${formatPrice(s.stop)}</div>
-<div><b>TARGET 1</b>${formatPrice(s.target1)} ${s.hit1?"✓":""}</div>
-<div><b>TARGET 2</b>${formatPrice(s.target2)} ${s.hit2?"✓":""}</div>
-<div><b>TARGET 3</b>${formatPrice(s.target3)} ${s.hit3?"✓":""}</div>
-<div><b>CURRENT PRICE</b>${formatPrice(prices[s.coin])}</div>
-</div>
-<div class="small">Targets completed: ${hits}/3</div>
-<div class="progress"><div style="width:${hits*33.333}%"></div></div>
-</div>`;
-});
-document.getElementById("signals").innerHTML=html;
-
-let done=records.filter(s=>s.status!=="ACTIVE").slice().reverse();
-let h="";
-if(!done.length)h='<p class="small">अभी कोई completed trade नहीं है।</p>';
-done.slice(0,60).forEach(s=>{
-h+=`<div class="history-item">
-<b>${s.coin.replace("USDT","/USDT")} - ${s.frame} - ${s.side}</b><br>
-Result: <span class="${s.status==="TARGET 3"?"green":"red"}">${s.status}</span><br>
-Entry: ${formatPrice(s.entry)} | Exit: ${formatPrice(s.exit)}<br>
-Targets hit: ${[s.hit1,s.hit2,s.hit3].filter(Boolean).length}/3
-</div>`;
-});
-document.getElementById("history").innerHTML=h;
-}
-
-function setFilter(f){
-filter=f;
-["allBtn","15Btn","1hBtn"].forEach(id=>document.getElementById(id).classList.remove("active"));
-document.getElementById(f==="ALL"?"allBtn":f==="15m"?"15Btn":"1hBtn").classList.add("active");
-render();
-}
-
-async function getPrices(){
-let r=await fetch("https://api.binance.com/api/v3/ticker/price");
-if(!r.ok)throw Error("Price error");
-let data=await r.json();
-data.forEach(x=>{
-if(coins.includes(x.symbol))prices[x.symbol]=Number(x.price);
-});
-document.getElementById("prices").innerHTML=coins.map(c=>
-`<div class="price-row">${c.replace("USDT","/USDT")} : <b>${formatPrice(prices[c])}</b> USDT</div>`
-).join("");
-}
-
-function notifySignal(s){
-if("Notification" in window && Notification.permission==="granted"){
-try{
-new Notification("CRYPTO AI PRO - नया सिग्नल",{
-body:`${s.coin.replace("USDT","/USDT")} ${s.side} | ${s.frame} | Entry ${formatPrice(s.entry)}`,
-tag:s.id
-});
-}catch(e){}
-}
-}
-
-async function enableNotifications(){
-if(!("Notification" in window)){
-document.getElementById("notifyStatus").textContent="यह ब्राउज़र नोटिफिकेशन सपोर्ट नहीं करता।";
-return;
-}
-try{
-let p=await Notification.requestPermission();
-document.getElementById("notifyStatus").textContent=
-p==="granted"?"Notifications चालू हो गए हैं।":"Notification अनुमति नहीं मिली।";
-document.getElementById("notifyBtn").textContent=
-p==="granted"?"Notifications Enabled":"Enable Notifications";
-}catch(e){
-document.getElementById("notifyStatus").textContent="Notification चालू नहीं हो पाए।";
-}
-}
-
-function evaluate(s,p){
-if(s.status!=="ACTIVE")return;
-if(s.side==="BUY"){
-if(p<=s.stop){s.status="STOP LOSS";s.exit=p;s.closedAt=Date.now();return;}
-if(p>=s.target1)s.hit1=true;
-if(p>=s.target2)s.hit2=true;
-if(p>=s.target3){s.hit3=true;s.status="TARGET 3";s.exit=p;s.closedAt=Date.now();}
-}else{
-if(p>=s.stop){s.status="STOP LOSS";s.exit=p;s.closedAt=Date.now();return;}
-if(p<=s.target1)s.hit1=true;
-if(p<=s.target2)s.hit2=true;
-if(p<=s.target3){s.hit3=true;s.status="TARGET 3";s.exit=p;s.closedAt=Date.now();}
-}
-}
-
-async function checkCoin(coin,frame){
-let url=`https://api.binance.com/api/v3/klines?symbol=${coin}&interval=${frame}&limit=100`;
-let r=await fetch(url);
-if(!r.ok)throw Error("Candle error");
-let k=await r.json();
-if(k.length<30)return;
-
-let closed=k.slice(0,-1);
-let last=closed[closed.length-1];
-let closes=closed.map(x=>Number(x[4]));
-let e9=ema(closes.slice(-40),9);
-let e21=ema(closes.slice(-60),21);
-let rv=rsi(closes);
-let entry=Number(last[4]);
-let ranges=closed.slice(-15).map(x=>Number(x[2])-Number(x[3]));
-let atr=ranges.reduce((a,b)=>a+b,0)/ranges.length;
-let risk=Math.max(atr*1.2,entry*0.002);
-
-let key=coin+"_"+frame;
-let candleTime=Number(last[0]);
-
-records.filter(s=>s.coin===coin&&s.frame===frame&&s.status==="ACTIVE")
-.forEach(s=>evaluate(s,prices[coin]||entry));
-
-let exists=records.some(s=>s.coin===coin&&s.frame===frame&&s.status==="ACTIVE");
-if(exists||lastCandles[key]===candleTime)return;
-
-let side=null;
-if(e9>e21&&rv>=50&&rv<=68)side="BUY";
-if(e9<e21&&rv>=32&&rv<=50)side="SELL";
-lastCandles[key]=candleTime;
-if(!side)return;
-
-let sign=side==="BUY"?1:-1;
-let s={
-id:key+"_"+candleTime,
-coin,frame,side,entry,
-stop:entry-sign*risk,
-target1:entry+sign*risk,
-target2:entry+sign*risk*2,
-target3:entry+sign*risk*3,
-hit1:false,hit2:false,hit3:false,
-status:"ACTIVE",time:Date.now(),candleTime
-};
-records.push(s);
-notifySignal(s);
-}
-
-function initChart(){
-let el=document.getElementById("chart");
-if(typeof LightweightCharts==="undefined"){
-el.textContent="Chart library लोड नहीं हुई। इंटरनेट कनेक्शन जाँचें।";
-return;
-}
-chart=LightweightCharts.createChart(el,{
-width:el.clientWidth,height:340,
-layout:{background:{color:"#0b192b"},textColor:"#d7e3f3"},
-grid:{vertLines:{color:"#1d3046"},horzLines:{color:"#1d3046"}},
-rightPriceScale:{borderColor:"#38506a"},
-timeScale:{borderColor:"#38506a",timeVisible:true},
-});
-candleSeries=chart.addCandlestickSeries({
-upColor:"#20c997",downColor:"#ff626f",
-borderUpColor:"#20c997",borderDownColor:"#ff626f",
-wickUpColor:"#20c997",wickDownColor:"#ff626f"
-});
-ema9Series=chart.addLineSeries({color:"#f4c542",lineWidth:2});
-ema21Series=chart.addLineSeries({color:"#4aa3ff",lineWidth:2});
-window.addEventListener("resize",()=>{
-if(chart)chart.applyOptions({width:el.clientWidth});
-});
+ let result=[];
+ let k=2/(period+1);
+ let prev=values[0];
+ values.forEach((v,i)=>{
+  prev=i===0?v:v*k+prev*(1-k);
+  result.push(prev);
+ });
+ return result;
 }
 
 async function loadChart(){
-if(!chart)return;
-let coin=coinSelect.value;
-let frame=document.getElementById("frameSelect").value;
-try{
-let r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${coin}&interval=${frame}&limit=100`);
-if(!r.ok)throw Error("Chart error");
-let k=await r.json();
-let data=k.map(x=>({
-time:Math.floor(Number(x[0])/1000),
-open:Number(x[1]),high:Number(x[2]),
-low:Number(x[3]),close:Number(x[4])
-}));
-candleSeries.setData(data);
-let closes=data.map(x=>x.close);
-let a=emaArray(closes,9);
-let b=emaArray(closes,21);
-ema9Series.setData(data.map((x,i)=>({time:x.time,value:a[i]})));
-ema21Series.setData(data.map((x,i)=>({time:x.time,value:b[i]})));
+ const symbol=document.getElementById('coin').value;
+ document.getElementById('message').textContent='Loading live candles...';
+ try{
+  const url='https://api.binance.com/api/v3/klines?symbol='+symbol+'&interval='+timeframe+'&limit=150';
+  const response=await fetch(url);
+  if(!response.ok)throw new Error('Binance data unavailable');
+  const data=await response.json();
+  if(!Array.isArray(data)||!data.length)throw new Error('No candle data');
+  currentCandles=data.map(x=>({
+   time:Math.floor(x[0]/1000),
+   open:+x[1],high:+x[2],low:+x[3],close:+x[4]
+  }));
+  candleSeries.setData(currentCandles);
+  const closes=currentCandles.map(x=>x.close);
+  const e9=ema(closes,9);
+  const e21=ema(closes,21);
+  ema9Series.setData(currentCandles.map((x,i)=>({time:x.time,value:e9[i]})));
+  ema21Series.setData(currentCandles.map((x,i)=>({time:x.time,value:e21[i]})));
+  makeMarkers(e9,e21);
+  chart.timeScale().fitContent();
+  const last=currentCandles[currentCandles.length-1];
+  document.getElementById('price').textContent=symbol+' : '+last.close;
+  document.getElementById('marketStatus').textContent='LIVE - CONNECTED';
+  document.getElementById('updated').textContent='Last updated: '+new Date().toLocaleTimeString();
+  document.getElementById('message').textContent='Chart loaded successfully';
+  checkSignal(symbol,e9,e21,last);
+ }catch(e){
+  document.getElementById('marketStatus').textContent='Connection problem';
+  document.getElementById('message').textContent='Chart could not load. Please refresh later. '+e.message;
+ }
+}
 
-let markers=records.filter(s=>s.coin===coin&&s.frame===frame).map(s=>({
-time:Math.floor(s.candleTime/1000),
-position:s.side==="BUY"?"belowBar":"aboveBar",
-color:s.side==="BUY"?"#20d6a0":"#ff626f",
-shape:s.side==="BUY"?"arrowUp":"arrowDown",
-text:s.side
-})).sort((a,b)=>a.time-b.time);
-candleSeries.setMarkers(markers);
-chart.timeScale().fitContent();
-}catch(e){
-document.getElementById("status").textContent="Chart डेटा लोड नहीं हुआ। दोबारा कोशिश होगी।";
-}
+function makeMarkers(e9,e21){
+ let markers=[];
+ for(let i=1;i<currentCandles.length;i++){
+  if(e9[i-1]<=e21[i-1]&&e9[i]>e21[i]){
+   markers.push({time:currentCandles[i].time,position:'belowBar',color:'#00e5a0',shape:'arrowUp',text:'BUY'});
+  }
+  if(e9[i-1]>=e21[i-1]&&e9[i]<e21[i]){
+   markers.push({time:currentCandles[i].time,position:'aboveBar',color:'#ff5364',shape:'arrowDown',text:'SELL'});
+  }
+ }
+ candleSeries.setMarkers(markers);
 }
 
-async function refresh(){
-if(busy)return;
-busy=true;
-try{
-await getPrices();
-await Promise.all(coins.flatMap(c=>
-["15m","1h"].map(f=>checkCoin(c,f).catch(e=>null))
-));
-save();
-render();
-await loadChart();
-document.getElementById("status").textContent="Binance market connected | Auto refresh: 60 seconds";
-document.getElementById("updated").textContent="Last Update: "+new Date().toLocaleString();
-}catch(e){
-document.getElementById("status").textContent="Market connection में समस्या। फिर कोशिश होगी।";
+function checkSignal(symbol,e9,e21,last){
+ if(e9.length<22)return;
+ const i=e9.length-1;
+ let side='';
+ if(e9[i-1]<=e21[i-1]&&e9[i]>e21[i])side='BUY';
+ if(e9[i-1]>=e21[i-1]&&e9[i]<e21[i])side='SELL';
+ if(!side)return;
+ const key=symbol+'-'+timeframe+'-'+last.time;
+ if(lastAlert===key)return;
+ lastAlert=key;
+ const signal={symbol,side,timeframe,entry:last.close,time:new Date().toLocaleString()};
+ allSignals.unshift(signal);
+ showSignals();
+ if('Notification' in window && Notification.permission==='granted'){
+  new Notification('CRYPTO AI PRO '+side,{body:symbol+' '+timeframe+' Entry: '+last.close});
+ }
 }
-busy=false;
+
+function showSignals(){
+ const box=document.getElementById('signals');
+ const list=allSignals.filter(s=>activeFilter==='ALL'||s.timeframe===activeFilter);
+ box.innerHTML=list.length?list.map(s=>
+ '<div class="signal"><span class="'+(s.side==='BUY'?'buy':'sell')+'">'+s.side+'</span> '+s.symbol+
+ '<br>Timeframe: '+s.timeframe+'<br>Entry: '+s.entry+
+ '<div class="small">'+s.time+'</div></div>'
+ ).join(''):'No new signals yet.';
+}
+
+function filterSignals(value,btn){
+ activeFilter=value;
+ document.querySelectorAll('.controls button').forEach(b=>b.classList.remove('active'));
+ btn.classList.add('active');
+ showSignals();
+}
+
+function changeTF(tf){
+ timeframe=tf;
+ document.getElementById('tf15').classList.toggle('active',tf==='15m');
+ document.getElementById('tf1').classList.toggle('active',tf==='1h');
+ loadChart();
+}
+
+function enableNotifications(){
+ if(!('Notification' in window)){
+  document.getElementById('notifyStatus').textContent='Notifications are not supported by this browser.';
+  return;
+ }
+ Notification.requestPermission().then(p=>{
+  document.getElementById('notifyStatus').textContent=
+   p==='granted'?'Notifications enabled.':'Notification permission not granted.';
+ });
 }
 
 function clearHistory(){
-if(!confirm("क्या आप completed trades की history हटाना चाहते हैं?"))return;
-records=records.filter(s=>s.status==="ACTIVE");
-save();render();
+ document.getElementById('history').textContent='No completed trades yet.';
 }
 
-coinSelect.addEventListener("change",loadChart);
-document.getElementById("frameSelect").addEventListener("change",loadChart);
+document.getElementById('coin').addEventListener('change',loadChart);
 
-initChart();
-render();
-refresh();
-setInterval(refresh,60000);
+makeChart();
+loadChart();
+setInterval(loadChart,60000);
 </script>
 </body>
 </html>
