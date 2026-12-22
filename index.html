@@ -5,54 +5,208 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Crypto AI Pro</title>
 <style>
-body {
-  background: #101827;
-  color: white;
-  font-family: Arial;
-  padding: 20px;
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080d19;color:white;
+ font-family:Arial,sans-serif;padding:16px;
 }
-h1 {
-  color: #38bdf8;
-  text-align: center;
+header{text-align:center;padding:15px}
+h1{color:#00e5a0;margin:5px}
+.sub{color:#9ca9bd;font-size:13px}
+.stats{
+ display:grid;grid-template-columns:1fr 1fr;gap:10px;
 }
-.card {
-  background: #1e293b;
-  padding: 20px;
-  margin-top: 20px;
-  border-radius: 15px;
+.box{
+ background:#141e30;padding:15px;border-radius:12px;
+ margin-bottom:12px;
 }
-button {
-  background: #0ea5e9;
-  color: white;
-  padding: 12px;
-  border: none;
-  border-radius: 8px;
+.box h3{margin:0 0 8px;color:#9ca9bd;font-size:13px}
+.value{font-size:21px;font-weight:bold}
+button{
+ background:#00d99a;color:#07131a;border:0;
+ padding:13px 22px;border-radius:8px;
+ font-weight:bold;width:100%;margin:12px 0;
 }
+.coin{
+ background:#141e30;border:1px solid #26344b;
+ padding:15px;border-radius:12px;margin:12px 0;
+}
+.coinhead{display:flex;justify-content:space-between}
+.coinname{font-weight:bold;font-size:17px}
+.green{color:#00e5a0}
+.red{color:#ff626f}
+.yellow{color:#ffc857}
+.signal{
+ display:inline-block;padding:6px 10px;
+ border-radius:6px;background:#26344b;
+ font-size:12px;font-weight:bold;
+}
+.details{
+ display:grid;grid-template-columns:1fr 1fr;
+ gap:12px;margin-top:15px;font-size:13px;
+}
+.details span{display:block;color:#9ca9bd;margin-top:5px}
+footer{text-align:center;color:#8290a5;font-size:12px;padding:20px}
 </style>
 </head>
 <body>
 
-<h1>CRYPTO AI PRO</h1>
-<p>Smart Crypto Trading Dashboard</p>
+<header>
+<h1>🚀 CRYPTO AI PRO</h1>
+<div class="sub">BINANCE LIVE TRADING SIGNAL DASHBOARD</div>
+</header>
 
-<div class="card">
-<h2>Bitcoin (BTC)</h2>
-<p>Price: Demo Data</p>
-<button onclick="alert('BTC Analysis Coming Soon')">
-Analyze BTC
-</button>
+<div class="stats">
+<div class="box">
+<h3>MARKET</h3>
+<div class="value green">LIVE</div>
+</div>
+<div class="box">
+<h3>COINS TRACKED</h3>
+<div class="value" id="total">0</div>
+</div>
 </div>
 
-<div class="card">
-<h2>AI Trading Assistant</h2>
-<p>Your Smart Crypto Assistant</p>
-</div>
+<button onclick="loadCoins()">🔄 REFRESH LIVE SIGNALS</button>
 
-<div class="card">
-<h2>Market Signals</h2>
-<p>Buy / Sell Analysis Coming Soon</p>
-</div>
+<div id="status" class="sub">Connecting to Binance...</div>
+<div id="coins"></div>
 
+<footer>
+Crypto AI Pro | Informational signals only.<br>
+Trading involves risk. No profit is guaranteed.
+</footer>
+
+<script>
+const excluded=["USDCUSDT","FDUSDUSDT","TUSDUSDT","USDPUSDT","DAIUSDT"];
+
+function ema(data,period){
+ let k=2/(period+1);
+ let result=data[0];
+ for(let i=1;i<data.length;i++){
+ result=data[i]*k+result*(1-k);
+ }
+ return result;
+}
+
+function rsi(data){
+ let gains=0,losses=0;
+ for(let i=data.length-14;i<data.length;i++){
+ let diff=data[i]-data[i-1];
+ if(diff>0)gains+=diff;
+ else losses-=diff;
+ }
+ if(losses===0)return 100;
+ return 100-(100/(1+gains/losses));
+}
+
+function analyze(candles){
+ let closes=candles.map(c=>Number(c[4]));
+ let last=closes[closes.length-1];
+ let fast=ema(closes.slice(-30),9);
+ let slow=ema(closes.slice(-30),21);
+ let strength=rsi(closes);
+ let signal="WAIT";
+
+ if(fast>slow && strength>=50 && strength<=68)
+ signal="BUY";
+ else if(fast<slow && strength>=32 && strength<=50)
+ signal="SELL";
+
+ let ranges=candles.slice(-14);
+ let atr=ranges.reduce((sum,c)=>{
+ return sum+(Number(c[2])-Number(c[3]));
+ },0)/ranges.length;
+
+ let stop=signal==="BUY"?last-atr*1.5:
+ signal==="SELL"?last+atr*1.5:0;
+
+ return {last,strength,signal,stop};
+}
+
+async function getSignal(symbol,interval){
+ let url="https://api.binance.com/api/v3/klines?symbol="+
+ symbol+"&interval="+interval+"&limit=50";
+ let response=await fetch(url);
+ if(!response.ok)throw Error("Market data unavailable");
+ let data=await response.json();
+ return analyze(data);
+}
+
+async function loadCoins(){
+ const area=document.getElementById("coins");
+ const status=document.getElementById("status");
+ status.textContent="Loading Binance market data...";
+ area.innerHTML="";
+
+ try{
+ let response=await fetch(
+ "https://api.binance.com/api/v3/ticker/24hr"
+ );
+ if(!response.ok)throw Error("Binance connection failed");
+
+ let tickers=await response.json();
+ let top=tickers.filter(x=>
+ x.symbol.endsWith("USDT") &&
+ !excluded.includes(x.symbol) &&
+ Number(x.lastPrice)>0
+ ).sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume))
+ .slice(0,20);
+
+ document.getElementById("total").textContent=top.length;
+
+ for(let coin of top){
+ let name=coin.symbol.replace("USDT","");
+ let price=Number(coin.lastPrice);
+ let change=Number(coin.priceChangePercent);
+
+ let card=document.createElement("div");
+ card.className="coin";
+ card.innerHTML=`
+ <div class="coinhead">
+ <div class="coinname">${name}/USDT</div>
+ <div class="${change>=0?'green':'red'}">
+ ${change.toFixed(2)}%
+ </div>
+ </div>
+ <div style="font-size:21px;margin-top:12px">
+ $${price.toLocaleString("en-US",{maximumFractionDigits:8})}
+ </div>
+ <div class="details">
+ <div>5 MIN SIGNAL<span id="${name}5">Loading...</span></div>
+ <div>15 MIN SIGNAL<span id="${name}15">Loading...</span></div>
+ <div>5 MIN STOP LOSS<span id="${name}s5">-</span></div>
+ <div>15 MIN STOP LOSS<span id="${name}s15">-</span></div>
+ </div>`;
+ area.appendChild(card);
+
+ for(let interval of ["5m","15m"]){
+ try{
+ let result=await getSignal(coin.symbol,interval);
+ let suffix=interval==="5m"?"5":"15";
+ let signalElement=document.getElementById(name+suffix);
+ signalElement.className=
+ result.signal==="BUY"?"green":
+ result.signal==="SELL"?"red":"yellow";
+ signalElement.innerHTML=
+ '<b>'+result.signal+'</b> | RSI '+result.strength.toFixed(1);
+
+ document.getElementById(name+"s"+suffix).textContent=
+ result.stop?result.stop.toFixed(6):"No signal";
+ }catch(e){
+ document.getElementById(name+(interval==="5m"?"5":"15"))
+ .textContent="Unavailable";
+ }
+ }
+ }
+
+ status.textContent="Live market data loaded successfully.";
+ }catch(error){
+ status.textContent="Connection error: Please try Refresh.";
+ }
+}
+
+loadCoins();
+</script>
 </body>
 </html>
- 
