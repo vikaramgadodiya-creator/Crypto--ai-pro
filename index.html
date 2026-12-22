@@ -4,34 +4,38 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CRYPTO AI PRO</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#08111f;color:#eef4ff;font-family:Arial,sans-serif}
-header{background:#101e32;padding:18px;text-align:center;border-bottom:2px solid #20c997}
-h1{margin:0;color:#25d6a0;font-size:25px}
-.sub{text-align:center;color:#aabbd0;font-size:12px;margin-top:7px}
-main{padding:12px;max-width:850px;margin:auto}
+header{background:#101e32;text-align:center;padding:18px;border-bottom:2px solid #20c997}
+h1{color:#25d6a0;margin:0;font-size:25px}
+.sub{color:#aabbd0;font-size:12px;margin-top:6px}
+main{padding:12px;max-width:900px;margin:auto}
 .panel{background:#132238;border:1px solid #263b56;border-radius:12px;padding:13px;margin:12px 0}
-h2{font-size:17px;margin:0 0 12px;color:#55d9b0}
+h2{font-size:17px;color:#55d9b0;margin:0 0 12px}
+select,button{background:#0b192b;color:white;border:1px solid #42617f;padding:11px;border-radius:8px;font-size:14px}
+button{background:#087d62;font-weight:bold}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1;min-width:110px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stat{background:#0b1728;border-radius:9px;padding:12px 5px;text-align:center}
 .stat b{display:block;font-size:21px;color:#45dfb0}
 .stat span{font-size:11px;color:#b8c8dc}
-.filters{display:flex;gap:8px}
-button{background:#1b3451;color:white;border:1px solid #3c5b7b;padding:10px 14px;border-radius:8px;font-weight:bold}
-button.active{background:#087d62;border-color:#20d6a2}
+.small{font-size:12px;color:#9eb2c9}
+#chart{width:100%;height:340px}
 .signal{background:#0b192b;border:1px solid #29425f;border-radius:10px;padding:13px;margin:10px 0}
 .signal h3{margin:0 0 8px;font-size:17px}
 .buy{color:#36e3a0}.sell{color:#ff7777}
 .details{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;font-size:13px;margin:10px 0}
-.details div{background:#142941;padding:9px;border-radius:7px}
+.details div{background:#142941;padding:9px;border-radius:7px;overflow-wrap:anywhere}
 .details b{display:block;color:#9eb5ce;font-size:11px;margin-bottom:4px}
-.small{font-size:12px;color:#9eb2c9}
 .progress{height:8px;background:#263950;border-radius:8px;overflow:hidden;margin:8px 0}
 .progress div{height:100%;background:#22d5a0}
 .history-item{border-bottom:1px solid #30445c;padding:10px 0;font-size:13px}
 .green{color:#36e3a0}.red{color:#ff7777}
-#status{font-size:12px;color:#a9c0d7}
+.price-row{padding:7px 2px;border-bottom:1px solid #263b56;font-size:13px}
 footer{text-align:center;color:#8196ad;font-size:11px;padding:20px}
 </style>
 </head>
@@ -39,12 +43,13 @@ footer{text-align:center;color:#8196ad;font-size:11px;padding:20px}
 <header>
 <h1>CRYPTO AI PRO</h1>
 <div class="sub">BINANCE CRYPTO TRADING SIGNAL APP</div>
-<div class="sub">15 MINUTES + 1 HOUR TIME FRAME</div>
+<div class="sub">15 MINUTES + 1 HOUR LIVE MARKET</div>
 </header>
 <main>
+
 <div class="panel">
 <h2>Market Status</h2>
-<div id="status">बाजार का डेटा लोड हो रहा है...</div>
+<div id="status" class="small">Market data loading...</div>
 <div id="updated" class="small"></div>
 </div>
 
@@ -61,236 +66,376 @@ footer{text-align:center;color:#8196ad;font-size:11px;padding:20px}
 </div>
 
 <div class="panel">
+<h2>Live Candlestick Chart</h2>
+<div class="row">
+<select id="coinSelect" aria-label="Select coin"></select>
+<select id="frameSelect" aria-label="Select timeframe">
+<option value="15m">15 MINUTES</option>
+<option value="1h">1 HOUR</option>
+</select>
+</div>
+<div class="small" style="margin:10px 0">Green = Price Up | Red = Price Down</div>
+<div id="chart"></div>
+<div class="small">EMA 9 और EMA 21 की लाइन | BUY नीचे | SELL ऊपर</div>
+</div>
+
+<div class="panel">
+<h2>Mobile Notifications</h2>
+<p class="small">नया BUY या SELL सिग्नल बनने पर नोटिफिकेशन पाने के लिए अनुमति दें।</p>
+<button id="notifyBtn" onclick="enableNotifications()">Enable Notifications</button>
+<div id="notifyStatus" class="small"></div>
+</div>
+
+<div class="panel">
 <h2>Live Market Prices</h2>
-<div id="prices" class="small">डेटा लोड हो रहा है...</div>
+<div id="prices" class="small">Loading...</div>
 </div>
 
 <div class="panel">
 <h2>Active Trading Signals</h2>
-<div class="filters">
-<button id="allBtn" class="active" onclick="setFilter('ALL')">ALL</button>
+<div class="row">
+<button id="allBtn" onclick="setFilter('ALL')">ALL</button>
 <button id="15Btn" onclick="setFilter('15m')">15 MIN</button>
 <button id="1hBtn" onclick="setFilter('1h')">1 HOUR</button>
 </div>
-<div id="signals"><p class="small">सिग्नल की जाँच हो रही है...</p></div>
+<div id="signals"></div>
 </div>
 
 <div class="panel">
 <h2>Signal History</h2>
 <div id="history"></div>
-<button onclick="clearHistory()">Clear History</button>
+<button onclick="clearHistory()">Clear Completed History</button>
 </div>
 
 <div class="panel small">
-**Signal Rules:** EMA 9 / EMA 21 और RSI के आधार पर संकेत बनते हैं। हर सिग्नल 15 मिनट या 1 घंटे की बंद कैंडल पर जाँचा जाता है।
+Signal calculation: EMA 9 / EMA 21 + RSI 14.
+Signals are generated from completed candles.
+This application does not place real trades.
 </div>
+
 </main>
 <footer>
-CRYPTO AI PRO | Informational signals only<br>
-यह ऐप अपने आप ट्रेड नहीं करता। ट्रेडिंग में नुकसान हो सकता है।
+CRYPTO AI PRO<br>
+Informational signals only. Trading involves risk.
 </footer>
 
 <script>
-const coins=["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT","XRPUSDT","ADAUSDT","AVAXUSDT","LINKUSDT","NEARUSDT","DOGEUSDT","DOTUSDT","LTCUSDT","TRXUSDT","ATOMUSDT","UNIUSDT","SUIUSDT"];
-const frames=["15m","1h"];
-let prices={};
-let filter="ALL";
-let busy=false;
+const coins=[
+"BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT",
+"XRPUSDT","ADAUSDT","AVAXUSDT","LINKUSDT",
+"NEARUSDT","DOGEUSDT","DOTUSDT","LTCUSDT",
+"TRXUSDT","ATOMUSDT","UNIUSDT","SUIUSDT"
+];
 
+let prices={};
 let records=[];
 let lastCandles={};
+let filter="ALL";
+let busy=false;
+let chart=null,candleSeries=null,ema9Series=null,ema21Series=null;
 
 try{
- records=JSON.parse(localStorage.getItem("cryptoRecords")||"[]");
- lastCandles=JSON.parse(localStorage.getItem("cryptoLastCandles")||"{}");
+records=JSON.parse(localStorage.getItem("cryptoRecords")||"[]");
+lastCandles=JSON.parse(localStorage.getItem("cryptoLastCandles")||"{}");
 }catch(e){records=[];lastCandles={};}
 
+const coinSelect=document.getElementById("coinSelect");
+coins.forEach(c=>{
+let o=document.createElement("option");
+o.value=c;o.textContent=c.replace("USDT","/USDT");
+coinSelect.appendChild(o);
+});
+
 function save(){
- localStorage.setItem("cryptoRecords",JSON.stringify(records));
- localStorage.setItem("cryptoLastCandles",JSON.stringify(lastCandles));
+localStorage.setItem("cryptoRecords",JSON.stringify(records));
+localStorage.setItem("cryptoLastCandles",JSON.stringify(lastCandles));
+}
+
+function formatPrice(n){
+if(!Number.isFinite(Number(n)))return "-";
+let x=Number(n);
+let digits=x>=1000?2:x>=1?4:x>=0.1?5:x>=0.01?6:8;
+return x.toFixed(digits);
 }
 
 function ema(values,period){
- let k=2/(period+1),v=values[0];
- for(let i=1;i<values.length;i++)v=values[i]*k+v*(1-k);
- return v;
+let k=2/(period+1),v=values[0];
+for(let i=1;i<values.length;i++)v=values[i]*k+v*(1-k);
+return v;
+}
+
+function emaArray(values,period){
+let k=2/(period+1),v=values[0];
+return values.map((x,i)=>{
+if(i===0)return v;
+v=x*k+v*(1-k);
+return v;
+});
 }
 
 function rsi(values){
- let gains=0,losses=0;
- for(let i=values.length-15;i<values.length-1;i++){
-  let d=values[i+1]-values[i];
-  if(d>0)gains+=d;else losses-=d;
- }
- if(losses===0)return 100;
- return 100-(100/(1+gains/losses));
+let gains=0,losses=0;
+for(let i=values.length-14;i<values.length;i++){
+let d=values[i]-values[i-1];
+if(d>0)gains+=d;else losses-=d;
 }
-
-function fmt(n){
- return Number(n).toPrecision(7).replace(/0+$/,"").replace(/\.$/,"");
+if(losses===0)return 100;
+return 100-100/(1+gains/losses);
 }
 
 function stats(){
- let t1=0,t2=0,t3=0,sl=0,completed=0,active=0;
- records.forEach(s=>{
-  if(s.hit1)t1++;
-  if(s.hit2)t2++;
-  if(s.hit3)t3++;
-  if(s.status==="STOP LOSS")sl++;
-  if(s.status!=="ACTIVE")completed++;
-  else active++;
- });
- document.getElementById("t1").textContent=t1;
- document.getElementById("t2").textContent=t2;
- document.getElementById("t3").textContent=t3;
- document.getElementById("sl").textContent=sl;
- document.getElementById("completed").textContent=completed;
- document.getElementById("active").textContent=active;
+let t1=0,t2=0,t3=0,sl=0,completed=0,active=0;
+records.forEach(s=>{
+if(s.hit1)t1++;
+if(s.hit2)t2++;
+if(s.hit3)t3++;
+if(s.status==="STOP LOSS")sl++;
+if(s.status!=="ACTIVE")completed++;
+else active++;
+});
+document.getElementById("t1").textContent=t1;
+document.getElementById("t2").textContent=t2;
+document.getElementById("t3").textContent=t3;
+document.getElementById("sl").textContent=sl;
+document.getElementById("completed").textContent=completed;
+document.getElementById("active").textContent=active;
 }
 
 function render(){
- stats();
- let list=records.filter(s=>s.status==="ACTIVE"&&(filter==="ALL"||s.frame===filter));
- let html="";
- if(!list.length)html='<p class="small">इस टाइम फ्रेम में अभी कोई सक्रिय सिग्नल नहीं है।</p>';
- list.slice().reverse().forEach(s=>{
-  let side=s.side==="BUY"?"buy":"sell";
-  let hits=(s.hit1?1:0)+(s.hit2?1:0)+(s.hit3?1:0);
-  html+=`<div class="signal">
-  <h3>${s.coin.replace("USDT","/USDT")} <span class="${side}">${s.side}</span></h3>
-  <div class="small">Time Frame: ${s.frame} | Entry Time: ${new Date(s.time).toLocaleString()}</div>
-  <div class="details">
-  <div><b>ENTRY</b>${fmt(s.entry)}</div>
-  <div><b>STOP LOSS</b>${fmt(s.stop)}</div>
-  <div><b>TARGET 1</b>${fmt(s.target1)} ${s.hit1?"✓":""}</div>
-  <div><b>TARGET 2</b>${fmt(s.target2)} ${s.hit2?"✓":""}</div>
-  <div><b>TARGET 3</b>${fmt(s.target3)} ${s.hit3?"✓":""}</div>
-  <div><b>CURRENT PRICE</b>${prices[s.coin]?fmt(prices[s.coin]):"Loading"}</div>
-  </div>
-  <div class="small">Targets completed: ${hits}/3</div>
-  <div class="progress"><div style="width:${hits*33.333}%"></div></div>
-  </div>`;
- });
- document.getElementById("signals").innerHTML=html;
+stats();
+let list=records.filter(s=>s.status==="ACTIVE"&&(filter==="ALL"||s.frame===filter));
+let html="";
+if(!list.length)html='<p class="small">अभी कोई सक्रिय सिग्नल नहीं है।</p>';
+list.slice().reverse().forEach(s=>{
+let hits=[s.hit1,s.hit2,s.hit3].filter(Boolean).length;
+html+=`<div class="signal">
+<h3>${s.coin.replace("USDT","/USDT")} <span class="${s.side==="BUY"?"buy":"sell"}">${s.side}</span></h3>
+<div class="small">Time Frame: ${s.frame} | ${new Date(s.time).toLocaleString()}</div>
+<div class="details">
+<div><b>ENTRY</b>${formatPrice(s.entry)}</div>
+<div><b>STOP LOSS</b>${formatPrice(s.stop)}</div>
+<div><b>TARGET 1</b>${formatPrice(s.target1)} ${s.hit1?"✓":""}</div>
+<div><b>TARGET 2</b>${formatPrice(s.target2)} ${s.hit2?"✓":""}</div>
+<div><b>TARGET 3</b>${formatPrice(s.target3)} ${s.hit3?"✓":""}</div>
+<div><b>CURRENT PRICE</b>${formatPrice(prices[s.coin])}</div>
+</div>
+<div class="small">Targets completed: ${hits}/3</div>
+<div class="progress"><div style="width:${hits*33.333}%"></div></div>
+</div>`;
+});
+document.getElementById("signals").innerHTML=html;
 
- let done=records.filter(s=>s.status!=="ACTIVE").slice().reverse();
- let h="";
- if(!done.length)h='<p class="small">अभी कोई completed trade नहीं है।</p>';
- done.slice(0,50).forEach(s=>{
-  h+=`<div class="history-item">
-  <b>${s.coin.replace("USDT","/USDT")} - ${s.frame} - ${s.side}</b><br>
-  Result: <span class="${s.status==="TARGET 3"?"green":"red"}">${s.status}</span><br>
-  Entry: ${fmt(s.entry)} | Exit: ${fmt(s.exit||0)}<br>
-  Targets hit: ${[s.hit1,s.hit2,s.hit3].filter(Boolean).length}/3
-  </div>`;
- });
- document.getElementById("history").innerHTML=h;
+let done=records.filter(s=>s.status!=="ACTIVE").slice().reverse();
+let h="";
+if(!done.length)h='<p class="small">अभी कोई completed trade नहीं है।</p>';
+done.slice(0,60).forEach(s=>{
+h+=`<div class="history-item">
+<b>${s.coin.replace("USDT","/USDT")} - ${s.frame} - ${s.side}</b><br>
+Result: <span class="${s.status==="TARGET 3"?"green":"red"}">${s.status}</span><br>
+Entry: ${formatPrice(s.entry)} | Exit: ${formatPrice(s.exit)}<br>
+Targets hit: ${[s.hit1,s.hit2,s.hit3].filter(Boolean).length}/3
+</div>`;
+});
+document.getElementById("history").innerHTML=h;
 }
 
 function setFilter(f){
- filter=f;
- ["allBtn","15Btn","1hBtn"].forEach(id=>document.getElementById(id).classList.remove("active"));
- document.getElementById(f==="ALL"?"allBtn":f==="15m"?"15Btn":"1hBtn").classList.add("active");
- render();
+filter=f;
+["allBtn","15Btn","1hBtn"].forEach(id=>document.getElementById(id).classList.remove("active"));
+document.getElementById(f==="ALL"?"allBtn":f==="15m"?"15Btn":"1hBtn").classList.add("active");
+render();
 }
 
 async function getPrices(){
- let r=await fetch("https://api.binance.com/api/v3/ticker/price");
- if(!r.ok)throw Error("Price API error");
- let data=await r.json();
- data.forEach(x=>{if(coins.includes(x.symbol))prices[x.symbol]=Number(x.price)});
- document.getElementById("prices").innerHTML=coins.map(c=>
-  `<div style="padding:5px;border-bottom:1px solid #263b56">${c.replace("USDT","/USDT")} : <b>${prices[c]?fmt(prices[c]):"Loading"}</b> USDT</div>`
- ).join("");
+let r=await fetch("https://api.binance.com/api/v3/ticker/price");
+if(!r.ok)throw Error("Price error");
+let data=await r.json();
+data.forEach(x=>{
+if(coins.includes(x.symbol))prices[x.symbol]=Number(x.price);
+});
+document.getElementById("prices").innerHTML=coins.map(c=>
+`<div class="price-row">${c.replace("USDT","/USDT")} : <b>${formatPrice(prices[c])}</b> USDT</div>`
+).join("");
+}
+
+function notifySignal(s){
+if("Notification" in window && Notification.permission==="granted"){
+try{
+new Notification("CRYPTO AI PRO - नया सिग्नल",{
+body:`${s.coin.replace("USDT","/USDT")} ${s.side} | ${s.frame} | Entry ${formatPrice(s.entry)}`,
+tag:s.id
+});
+}catch(e){}
+}
+}
+
+async function enableNotifications(){
+if(!("Notification" in window)){
+document.getElementById("notifyStatus").textContent="यह ब्राउज़र नोटिफिकेशन सपोर्ट नहीं करता।";
+return;
+}
+try{
+let p=await Notification.requestPermission();
+document.getElementById("notifyStatus").textContent=
+p==="granted"?"Notifications चालू हो गए हैं।":"Notification अनुमति नहीं मिली।";
+document.getElementById("notifyBtn").textContent=
+p==="granted"?"Notifications Enabled":"Enable Notifications";
+}catch(e){
+document.getElementById("notifyStatus").textContent="Notification चालू नहीं हो पाए।";
+}
 }
 
 function evaluate(s,p){
- if(s.status!=="ACTIVE")return;
- if(s.side==="BUY"){
-  if(p<=s.stop){s.status="STOP LOSS";s.exit=p;s.closedAt=Date.now();return;}
-  if(p>=s.target1&&!s.hit1)s.hit1=true;
-  if(p>=s.target2&&!s.hit2)s.hit2=true;
-  if(p>=s.target3&&!s.hit3){s.hit3=true;s.status="TARGET 3";s.exit=p;s.closedAt=Date.now();}
- }else{
-  if(p>=s.stop){s.status="STOP LOSS";s.exit=p;s.closedAt=Date.now();return;}
-  if(p<=s.target1&&!s.hit1)s.hit1=true;
-  if(p<=s.target2&&!s.hit2)s.hit2=true;
-  if(p<=s.target3&&!s.hit3){s.hit3=true;s.status="TARGET 3";s.exit=p;s.closedAt=Date.now();}
- }
+if(s.status!=="ACTIVE")return;
+if(s.side==="BUY"){
+if(p<=s.stop){s.status="STOP LOSS";s.exit=p;s.closedAt=Date.now();return;}
+if(p>=s.target1)s.hit1=true;
+if(p>=s.target2)s.hit2=true;
+if(p>=s.target3){s.hit3=true;s.status="TARGET 3";s.exit=p;s.closedAt=Date.now();}
+}else{
+if(p>=s.stop){s.status="STOP LOSS";s.exit=p;s.closedAt=Date.now();return;}
+if(p<=s.target1)s.hit1=true;
+if(p<=s.target2)s.hit2=true;
+if(p<=s.target3){s.hit3=true;s.status="TARGET 3";s.exit=p;s.closedAt=Date.now();}
+}
 }
 
 async function checkCoin(coin,frame){
- let url=`https://api.binance.com/api/v3/klines?symbol=${coin}&interval=${frame}&limit=100`;
- let r=await fetch(url);
- if(!r.ok)throw Error("Candle API error");
- let k=await r.json();
- if(k.length<30)return;
- let closed=k.slice(0,-1);
- let candle=closed[closed.length-1];
- let candleTime=candle[0];
- let closes=closed.map(x=>Number(x[4]));
- let highs=closed.slice(-15).map(x=>Number(x[2]));
- let lows=closed.slice(-15).map(x=>Number(x[3]));
- let e9=ema(closes.slice(-40),9);
- let e21=ema(closes.slice(-60),21);
- let rv=rsi(closes);
- let entry=prices[coin];
- if(!entry)return;
+let url=`https://api.binance.com/api/v3/klines?symbol=${coin}&interval=${frame}&limit=100`;
+let r=await fetch(url);
+if(!r.ok)throw Error("Candle error");
+let k=await r.json();
+if(k.length<30)return;
 
- records.filter(s=>s.coin===coin&&s.frame===frame&&s.status==="ACTIVE")
- .forEach(s=>evaluate(s,entry));
+let closed=k.slice(0,-1);
+let last=closed[closed.length-1];
+let closes=closed.map(x=>Number(x[4]));
+let e9=ema(closes.slice(-40),9);
+let e21=ema(closes.slice(-60),21);
+let rv=rsi(closes);
+let entry=Number(last[4]);
+let ranges=closed.slice(-15).map(x=>Number(x[2])-Number(x[3]));
+let atr=ranges.reduce((a,b)=>a+b,0)/ranges.length;
+let risk=Math.max(atr*1.2,entry*0.002);
 
- let key=coin+"_"+frame;
- let exists=records.some(s=>s.coin===coin&&s.frame===frame&&s.status==="ACTIVE");
- if(exists||lastCandles[key]===candleTime)return;
+let key=coin+"_"+frame;
+let candleTime=Number(last[0]);
 
- let side=null;
- if(e9>e21&&rv>=50&&rv<=68)side="BUY";
- if(e9<e21&&rv>=32&&rv<=50)side="SELL";
- lastCandles[key]=candleTime;
- if(!side)return;
+records.filter(s=>s.coin===coin&&s.frame===frame&&s.status==="ACTIVE")
+.forEach(s=>evaluate(s,prices[coin]||entry));
 
- let ranges=[];
- for(let i=1;i<highs.length;i++)ranges.push(highs[i]-lows[i]);
- let risk=Math.max(ranges.reduce((a,b)=>a+b,0)/ranges.length*1.2,entry*0.003);
- let sign=side==="BUY"?1:-1;
- let s={
-  id:coin+"_"+frame+"_"+candleTime,
-  coin,frame,side,entry,
-  stop:entry-sign*risk,
-  target1:entry+sign*risk,
-  target2:entry+sign*risk*2,
-  target3:entry+sign*risk*3,
-  hit1:false,hit2:false,hit3:false,
-  status:"ACTIVE",time:Date.now(),candleTime
- };
- records.push(s);
+let exists=records.some(s=>s.coin===coin&&s.frame===frame&&s.status==="ACTIVE");
+if(exists||lastCandles[key]===candleTime)return;
+
+let side=null;
+if(e9>e21&&rv>=50&&rv<=68)side="BUY";
+if(e9<e21&&rv>=32&&rv<=50)side="SELL";
+lastCandles[key]=candleTime;
+if(!side)return;
+
+let sign=side==="BUY"?1:-1;
+let s={
+id:key+"_"+candleTime,
+coin,frame,side,entry,
+stop:entry-sign*risk,
+target1:entry+sign*risk,
+target2:entry+sign*risk*2,
+target3:entry+sign*risk*3,
+hit1:false,hit2:false,hit3:false,
+status:"ACTIVE",time:Date.now(),candleTime
+};
+records.push(s);
+notifySignal(s);
+}
+
+function initChart(){
+let el=document.getElementById("chart");
+if(typeof LightweightCharts==="undefined"){
+el.textContent="Chart library लोड नहीं हुई। इंटरनेट कनेक्शन जाँचें।";
+return;
+}
+chart=LightweightCharts.createChart(el,{
+width:el.clientWidth,height:340,
+layout:{background:{color:"#0b192b"},textColor:"#d7e3f3"},
+grid:{vertLines:{color:"#1d3046"},horzLines:{color:"#1d3046"}},
+rightPriceScale:{borderColor:"#38506a"},
+timeScale:{borderColor:"#38506a",timeVisible:true},
+});
+candleSeries=chart.addCandlestickSeries({
+upColor:"#20c997",downColor:"#ff626f",
+borderUpColor:"#20c997",borderDownColor:"#ff626f",
+wickUpColor:"#20c997",wickDownColor:"#ff626f"
+});
+ema9Series=chart.addLineSeries({color:"#f4c542",lineWidth:2});
+ema21Series=chart.addLineSeries({color:"#4aa3ff",lineWidth:2});
+window.addEventListener("resize",()=>{
+if(chart)chart.applyOptions({width:el.clientWidth});
+});
+}
+
+async function loadChart(){
+if(!chart)return;
+let coin=coinSelect.value;
+let frame=document.getElementById("frameSelect").value;
+try{
+let r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${coin}&interval=${frame}&limit=100`);
+if(!r.ok)throw Error("Chart error");
+let k=await r.json();
+let data=k.map(x=>({
+time:Math.floor(Number(x[0])/1000),
+open:Number(x[1]),high:Number(x[2]),
+low:Number(x[3]),close:Number(x[4])
+}));
+candleSeries.setData(data);
+let closes=data.map(x=>x.close);
+let a=emaArray(closes,9);
+let b=emaArray(closes,21);
+ema9Series.setData(data.map((x,i)=>({time:x.time,value:a[i]})));
+ema21Series.setData(data.map((x,i)=>({time:x.time,value:b[i]})));
+
+let markers=records.filter(s=>s.coin===coin&&s.frame===frame).map(s=>({
+time:Math.floor(s.candleTime/1000),
+position:s.side==="BUY"?"belowBar":"aboveBar",
+color:s.side==="BUY"?"#20d6a0":"#ff626f",
+shape:s.side==="BUY"?"arrowUp":"arrowDown",
+text:s.side
+})).sort((a,b)=>a.time-b.time);
+candleSeries.setMarkers(markers);
+chart.timeScale().fitContent();
+}catch(e){
+document.getElementById("status").textContent="Chart डेटा लोड नहीं हुआ। दोबारा कोशिश होगी।";
+}
 }
 
 async function refresh(){
- if(busy)return;
- busy=true;
- document.getElementById("status").textContent="Binance market data जाँचा जा रहा है...";
- try{
-  await getPrices();
-  await Promise.all(coins.flatMap(c=>frames.map(f=>checkCoin(c,f).catch(e=>null))));
-  save();
-  render();
-  document.getElementById("status").textContent="Market data connected | Auto refresh: 60 seconds";
-  document.getElementById("updated").textContent="Last Update: "+new Date().toLocaleString();
- }catch(e){
-  document.getElementById("status").textContent="डेटा कनेक्शन में समस्या। थोड़ी देर बाद फिर कोशिश होगी।";
- }
- busy=false;
+if(busy)return;
+busy=true;
+try{
+await getPrices();
+await Promise.all(coins.flatMap(c=>
+["15m","1h"].map(f=>checkCoin(c,f).catch(e=>null))
+));
+save();
+render();
+await loadChart();
+document.getElementById("status").textContent="Binance market connected | Auto refresh: 60 seconds";
+document.getElementById("updated").textContent="Last Update: "+new Date().toLocaleString();
+}catch(e){
+document.getElementById("status").textContent="Market connection में समस्या। फिर कोशिश होगी।";
+}
+busy=false;
 }
 
 function clearHistory(){
- if(!confirm("क्या आप पूरी signal history मिटाना चाहते हैं?"))return;
- records=records.filter(s=>s.status==="ACTIVE");
- save();
- render();
+if(!confirm("क्या आप completed trades की history हटाना चाहते हैं?"))return;
+records=records.filter(s=>s.status==="ACTIVE");
+save();render();
 }
 
+coinSelect.addEventListener("change",loadChart);
+document.getElementById("frameSelect").addEventListener("change",loadChart);
+
+initChart();
 render();
 refresh();
 setInterval(refresh,60000);
