@@ -1,261 +1,308 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CRYPTO AI PRO</title>
-<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<title>Crypto AI Pro</title>
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#07111f;color:#fff;font-family:Arial,sans-serif;padding:14px}
-header{text-align:center;padding:12px 0}
-h1{color:#00e5a0;margin:5px;font-size:27px}
-.sub{color:#b5c5d8;font-size:13px}
-.panel{background:#122238;border:1px solid #263d59;border-radius:12px;padding:14px;margin:12px 0}
-h3{margin:0 0 12px;color:#00e5a0}
-.status{color:#00e5a0;font-weight:bold}
-select,button{background:#203b59;color:white;border:1px solid #42617e;border-radius:8px;padding:11px;font-size:15px}
-select{width:100%;margin:6px 0}
-button{cursor:pointer;margin:4px}
-button.active{background:#00a879;border-color:#00e5a0}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#chart{height:370px;width:100%}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.stat{background:#1b3049;border-radius:9px;padding:12px;text-align:center}
-.stat strong{display:block;font-size:22px;color:#00e5a0;margin-top:5px}
-.signal{padding:12px;border-bottom:1px solid #34465b}
-.buy{color:#00e5a0;font-weight:bold}
-.sell{color:#ff6677;font-weight:bold}
-.small{font-size:12px;color:#a9bbd0}
-#message{color:#ffd166;font-size:13px}
+body{margin:0;background:#080e1c;color:#fff;font-family:Arial,sans-serif}
+header{padding:18px;background:#101b30;text-align:center;border-bottom:2px solid #13c99a}
+h1{margin:0;color:#13e0aa;font-size:25px}
+header p{margin:7px 0 0;color:#b8c6dc}
+.container{padding:12px;max-width:900px;margin:auto}
+.panel{background:#111d31;padding:13px;border-radius:12px;margin-bottom:13px}
+h3{margin:5px 0 12px;color:#13e0aa}
+select,button{background:#1c2c46;color:white;border:1px solid #405776;padding:11px;border-radius:8px;font-size:14px}
+button.active{background:#087e65;border-color:#13e0aa}
+.timeframes{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.timeframes button{padding:12px 3px}
+.price{font-size:23px;font-weight:bold;color:#fff}
+.green{color:#16e0a0}
+.red{color:#ff626e}
+.muted{color:#9bacbf;font-size:12px}
+.signal{font-size:21px;font-weight:bold;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.item{background:#1a2a40;padding:11px;border-radius:8px}
+.item small{display:block;color:#aabbd0;margin-bottom:6px}
+.item b{font-size:16px;overflow-wrap:anywhere}
+#chart{height:320px;width:100%}
+.coin{display:grid;grid-template-columns:1fr auto auto;gap:9px;align-items:center;padding:12px 5px;border-bottom:1px solid #293a51;font-size:13px}
+.coin button{padding:7px 10px}
+.badge{font-weight:bold}
+footer{text-align:center;padding:20px;color:#8194ae;font-size:12px}
 </style>
 </head>
 <body>
-
 <header>
 <h1>CRYPTO AI PRO</h1>
-<div class="sub">BINANCE CRYPTO TRADING SIGNAL APP</div>
-<div class="sub">15 MINUTES + 1 HOUR LIVE MARKET</div>
+<p>BINANCE CRYPTO TRADING SIGNAL APP</p>
+<p>15 MIN + 1 HOUR + 2 HOUR + 4 HOUR LIVE MARKET</p>
 </header>
 
+<div class="container">
 <div class="panel">
-<h3>MARKET STATUS</h3>
-<div class="status" id="marketStatus">Connecting to Binance...</div>
-<div class="small" id="updated">Waiting for market data</div>
+<h3>TIME FRAME SELECT</h3>
+<div class="timeframes">
+<button class="active" data-tf="15m">15 MIN</button>
+<button data-tf="1h">1 HOUR</button>
+<button data-tf="2h">2 HOUR</button>
+<button data-tf="4h">4 HOUR</button>
+</div>
 </div>
 
 <div class="panel">
-<h3>LIVE CANDLESTICK CHART</h3>
-<label>Select Coin</label>
-<select id="coin">
-<option value="BTCUSDT">BTC / USDT</option>
-<option value="ETHUSDT">ETH / USDT</option>
-<option value="BNBUSDT">BNB / USDT</option>
-<option value="SOLUSDT">SOL / USDT</option>
-<option value="XRPUSDT">XRP / USDT</option>
-<option value="ADAUSDT">ADA / USDT</option>
-<option value="DOGEUSDT">DOGE / USDT</option>
-<option value="TRXUSDT">TRX / USDT</option>
-<option value="LINKUSDT">LINK / USDT</option>
-<option value="AVAXUSDT">AVAX / USDT</option>
-<option value="DOTUSDT">DOT / USDT</option>
-<option value="NEARUSDT">NEAR / USDT</option>
-<option value="ATOMUSDT">ATOM / USDT</option>
-<option value="LTCUSDT">LTC / USDT</option>
-<option value="BCHUSDT">BCH / USDT</option>
-<option value="ETCUSDT">ETC / USDT</option>
-</select>
-
-<div class="controls">
-<button id="tf15" class="active" onclick="changeTF('15m')">15 MINUTES</button>
-<button id="tf1" onclick="changeTF('1h')">1 HOUR</button>
+<h3>LIVE MARKET</h3>
+<div class="muted">Selected Coin</div>
+<div id="selectedCoin">BTCUSDT</div>
+<div class="price" id="livePrice">Loading...</div>
+<div id="change" class="muted">Live Binance Price</div>
 </div>
 
+<div class="panel">
+<h3>TRADING SIGNAL</h3>
+<div id="signal" class="signal">LOADING...</div>
+<div class="grid">
+<div class="item"><small>ENTRY PRICE</small><b id="entry">--</b></div>
+<div class="item"><small>STOP LOSS</small><b id="sl">--</b></div>
+<div class="item"><small>TARGET 1</small><b id="t1">--</b></div>
+<div class="item"><small>TARGET 2</small><b id="t2">--</b></div>
+<div class="item"><small>TARGET 3</small><b id="t3">--</b></div>
+<div class="item"><small>RSI</small><b id="rsi">--</b></div>
+</div>
+<p class="muted" id="reason">Market analysis loading...</p>
+</div>
+
+<div class="panel">
+<h3>LIVE CANDLE CHART</h3>
 <div id="chart"></div>
-<div id="message">Loading chart...</div>
-<div class="small">Green candle = Price Up | Red candle = Price Down</div>
-<div class="small">Green line = EMA 9 | Blue line = EMA 21</div>
 </div>
 
 <div class="panel">
-<h3>MOBILE NOTIFICATIONS</h3>
-<button onclick="enableNotifications()">ENABLE NOTIFICATIONS</button>
-<div class="small" id="notifyStatus">Allow notifications to receive alerts while this page is open.</div>
+<h3>TOP 20 USDT LIVE COINS</h3>
+<div class="muted">24 घंटे के ट्रेडिंग वॉल्यूम के अनुसार</div>
+<div id="coins">Loading Market...</div>
 </div>
 
 <div class="panel">
-<h3>MARKET PRICE</h3>
-<div id="price">Loading...</div>
+<h3>ALL TIME FRAME STATUS</h3>
+<div id="allframes" class="muted">Analysis loading...</div>
 </div>
 
-<div class="panel">
-<h3>ACTIVE TRADING SIGNAL</h3>
-<div class="controls">
-<button class="active" onclick="filterSignals('ALL',this)">ALL</button>
-<button onclick="filterSignals('15m',this)">15 MINUTES</button>
-<button onclick="filterSignals('1h',this)">1 HOUR</button>
+<div class="panel muted">
+Market data: Binance Public API<br>
+Signals are technical estimates, not guaranteed trades.
 </div>
-<div id="signals">Loading signals...</div>
 </div>
-
-<div class="panel">
-<h3>SIGNAL HISTORY</h3>
-<div id="history">No completed trades yet.</div>
-<button onclick="clearHistory()">CLEAR COMPLETED HISTORY</button>
-</div>
+<footer>CRYPTO AI PRO | LIVE MARKET ANALYSIS</footer>
 
 <script>
-const coins=['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','TRXUSDT','LINKUSDT','AVAXUSDT','DOTUSDT','NEARUSDT','ATOMUSDT','LTCUSDT','BCHUSDT','ETCUSDT'];
+const API="https://api.binance.com/api/v3";
+let timeframe="15m";
+let symbol="BTCUSDT";
+let chart=null, candles=null;
+let coinList=[];
+let busy=false;
 
-let timeframe='15m';
-let chart,candleSeries,ema9Series,ema21Series;
-let allSignals=[];
-let activeFilter='ALL';
-let lastAlert='';
-let currentCandles=[];
+const $=id=>document.getElementById(id);
 
-function makeChart(){
- const el=document.getElementById('chart');
- chart=LightweightCharts.createChart(el,{
-  width:el.clientWidth,
-  height:370,
-  layout:{background:{color:'#122238'},textColor:'#dce7f5'},
-  grid:{vertLines:{color:'#263d59'},horzLines:{color:'#263d59'}},
-  rightPriceScale:{borderColor:'#52677e'},
-  timeScale:{borderColor:'#52677e',timeVisible:true},
-  crosshair:{mode:1}
- });
- candleSeries=chart.addCandlestickSeries({
-  upColor:'#00c98b',downColor:'#ff5364',
-  borderUpColor:'#00c98b',borderDownColor:'#ff5364',
-  wickUpColor:'#00c98b',wickDownColor:'#ff5364'
- });
- ema9Series=chart.addLineSeries({color:'#00e5a0',lineWidth:2});
- ema21Series=chart.addLineSeries({color:'#49a5ff',lineWidth:2});
- window.addEventListener('resize',()=>{
-  chart.applyOptions({width:el.clientWidth});
- });
+function fmt(n){
+ if(!Number.isFinite(n)) return "--";
+ if(n>=1000)return n.toFixed(2);
+ if(n>=1)return n.toFixed(4);
+ return n.toFixed(7);
 }
 
-function ema(values,period){
- let result=[];
- let k=2/(period+1);
- let prev=values[0];
- values.forEach((v,i)=>{
-  prev=i===0?v:v*k+prev*(1-k);
-  result.push(prev);
+async function get(url){
+ const r=await fetch(url);
+ if(!r.ok)throw Error("Binance API error "+r.status);
+ return r.json();
+}
+
+function ema(data,period){
+ let k=2/(period+1),v=data[0];
+ for(let i=1;i<data.length;i++)v=data[i]*k+v*(1-k);
+ return v;
+}
+
+function calcRSI(data){
+ let gains=0,losses=0;
+ for(let i=data.length-14;i<data.length;i++){
+ let d=data[i]-data[i-1];
+ if(d>0)gains+=d;
+ else losses-=d;
+ }
+ let rs=gains/(losses||0.000001);
+ return 100-(100/(1+rs));
+}
+
+function calcATR(k){
+ let sum=0;
+ for(let i=k.length-14;i<k.length;i++){
+ let high=+k[i][2],low=+k[i][3],prev=+k[i-1][4];
+ sum+=Math.max(high-low,Math.abs(high-prev),Math.abs(low-prev));
+ }
+ return sum/14;
+}
+
+function analyze(k){
+ let close=k.map(x=>+x[4]);
+ let e9=ema(close.slice(-80),9);
+ let e21=ema(close.slice(-100),21);
+ let rsi=calcRSI(close);
+ let atr=calcATR(k);
+ let price=close[close.length-1];
+ let side="WAIT",entry=price,sl=0,t1=0,t2=0,t3=0;
+
+ if(e9>e21 && rsi>=50 && rsi<70)side="BUY";
+ if(e9<e21 && rsi>30 && rsi<=50)side="SELL";
+
+ if(side==="BUY"){
+ sl=entry-atr*1.5;
+ let risk=entry-sl;
+ t1=entry+risk;
+ t2=entry+risk*2;
+ t3=entry+risk*3;
+ }
+ if(side==="SELL"){
+ sl=entry+atr*1.5;
+ let risk=sl-entry;
+ t1=entry-risk;
+ t2=entry-risk*2;
+ t3=entry-risk*3;
+ }
+ return {side,entry,sl,t1,t2,t3,rsi,atr};
+}
+
+function display(a){
+ $("signal").textContent=a.side;
+ $("signal").className="signal "+(a.side==="BUY"?"green":a.side==="SELL"?"red":"muted");
+ $("entry").textContent=fmt(a.entry);
+ $("sl").textContent=fmt(a.sl);
+ $("t1").textContent=fmt(a.t1);
+ $("t2").textContent=fmt(a.t2);
+ $("t3").textContent=fmt(a.t3);
+ $("rsi").textContent=a.rsi.toFixed(2);
+ $("reason").textContent="EMA 9 / EMA 21 + RSI + ATR आधारित तकनीकी विश्लेषण";
+}
+
+function setupChart(){
+ if(chart)return;
+ const el=$("chart");
+ chart=LightweightCharts.createChart(el,{
+ width:el.clientWidth,height:320,
+ layout:{background:{color:"#111d31"},textColor:"#c6d5e8"},
+ grid:{vertLines:{color:"#25354b"},horzLines:{color:"#25354b"}},
+ rightPriceScale:{borderColor:"#40516b"},
+ timeScale:{borderColor:"#40516b",timeVisible:true},
  });
- return result;
+ candles=chart.addCandlestickSeries({
+ upColor:"#16c995",downColor:"#ff5968",
+ borderUpColor:"#16c995",borderDownColor:"#ff5968",
+ wickUpColor:"#16c995",wickDownColor:"#ff5968"
+ });
+ window.addEventListener("resize",()=>{
+ chart.applyOptions({width:el.clientWidth});
+ });
 }
 
 async function loadChart(){
- const symbol=document.getElementById('coin').value;
- document.getElementById('message').textContent='Loading live candles...';
  try{
-  const url='https://api.binance.com/api/v3/klines?symbol='+symbol+'&interval='+timeframe+'&limit=150';
-  const response=await fetch(url);
-  if(!response.ok)throw new Error('Binance data unavailable');
-  const data=await response.json();
-  if(!Array.isArray(data)||!data.length)throw new Error('No candle data');
-  currentCandles=data.map(x=>({
-   time:Math.floor(x[0]/1000),
-   open:+x[1],high:+x[2],low:+x[3],close:+x[4]
-  }));
-  candleSeries.setData(currentCandles);
-  const closes=currentCandles.map(x=>x.close);
-  const e9=ema(closes,9);
-  const e21=ema(closes,21);
-  ema9Series.setData(currentCandles.map((x,i)=>({time:x.time,value:e9[i]})));
-  ema21Series.setData(currentCandles.map((x,i)=>({time:x.time,value:e21[i]})));
-  makeMarkers(e9,e21);
-  chart.timeScale().fitContent();
-  const last=currentCandles[currentCandles.length-1];
-  document.getElementById('price').textContent=symbol+' : '+last.close;
-  document.getElementById('marketStatus').textContent='LIVE - CONNECTED';
-  document.getElementById('updated').textContent='Last updated: '+new Date().toLocaleTimeString();
-  document.getElementById('message').textContent='Chart loaded successfully';
-  checkSignal(symbol,e9,e21,last);
+ setupChart();
+ const k=await get(API+"/klines?symbol="+symbol+"&interval="+timeframe+"&limit=100");
+ candles.setData(k.map(x=>({
+ time:Math.floor(x[0]/1000),
+ open:+x[1],high:+x[2],low:+x[3],close:+x[4]
+ })));
+ }catch(e){console.log(e);}
+}
+
+async function loadSignal(){
+ try{
+ const k=await get(API+"/klines?symbol="+symbol+"&interval="+timeframe+"&limit=100");
+ const a=analyze(k);
+ display(a);
+ const p=await get(API+"/ticker/price?symbol="+symbol);
+ $("livePrice").textContent=fmt(+p.price);
+ await loadChart();
  }catch(e){
-  document.getElementById('marketStatus').textContent='Connection problem';
-  document.getElementById('message').textContent='Chart could not load. Please refresh later. '+e.message;
+ $("reason").textContent="Market data unavailable. Please refresh.";
  }
 }
 
-function makeMarkers(e9,e21){
- let markers=[];
- for(let i=1;i<currentCandles.length;i++){
-  if(e9[i-1]<=e21[i-1]&&e9[i]>e21[i]){
-   markers.push({time:currentCandles[i].time,position:'belowBar',color:'#00e5a0',shape:'arrowUp',text:'BUY'});
-  }
-  if(e9[i-1]>=e21[i-1]&&e9[i]<e21[i]){
-   markers.push({time:currentCandles[i].time,position:'aboveBar',color:'#ff5364',shape:'arrowDown',text:'SELL'});
-  }
- }
- candleSeries.setMarkers(markers);
-}
+async function loadCoins(){
+ try{
+ const data=await get(API+"/ticker/24hr");
+ coinList=data.filter(x=>x.symbol.endsWith("USDT") &&
+ !/(UP|DOWN|BULL|BEAR)USDT$/.test(x.symbol) &&
+ +x.quoteVolume>0)
+ .sort((a,b)=>+b.quoteVolume- +a.quoteVolume)
+ .slice(0,20);
 
-function checkSignal(symbol,e9,e21,last){
- if(e9.length<22)return;
- const i=e9.length-1;
- let side='';
- if(e9[i-1]<=e21[i-1]&&e9[i]>e21[i])side='BUY';
- if(e9[i-1]>=e21[i-1]&&e9[i]<e21[i])side='SELL';
- if(!side)return;
- const key=symbol+'-'+timeframe+'-'+last.time;
- if(lastAlert===key)return;
- lastAlert=key;
- const signal={symbol,side,timeframe,entry:last.close,time:new Date().toLocaleString()};
- allSignals.unshift(signal);
- showSignals();
- if('Notification' in window && Notification.permission==='granted'){
-  new Notification('CRYPTO AI PRO '+side,{body:symbol+' '+timeframe+' Entry: '+last.close});
- }
-}
-
-function showSignals(){
- const box=document.getElementById('signals');
- const list=allSignals.filter(s=>activeFilter==='ALL'||s.timeframe===activeFilter);
- box.innerHTML=list.length?list.map(s=>
- '<div class="signal"><span class="'+(s.side==='BUY'?'buy':'sell')+'">'+s.side+'</span> '+s.symbol+
- '<br>Timeframe: '+s.timeframe+'<br>Entry: '+s.entry+
- '<div class="small">'+s.time+'</div></div>'
- ).join(''):'No new signals yet.';
-}
-
-function filterSignals(value,btn){
- activeFilter=value;
- document.querySelectorAll('.controls button').forEach(b=>b.classList.remove('active'));
- btn.classList.add('active');
- showSignals();
-}
-
-function changeTF(tf){
- timeframe=tf;
- document.getElementById('tf15').classList.toggle('active',tf==='15m');
- document.getElementById('tf1').classList.toggle('active',tf==='1h');
- loadChart();
-}
-
-function enableNotifications(){
- if(!('Notification' in window)){
-  document.getElementById('notifyStatus').textContent='Notifications are not supported by this browser.';
-  return;
- }
- Notification.requestPermission().then(p=>{
-  document.getElementById('notifyStatus').textContent=
-   p==='granted'?'Notifications enabled.':'Notification permission not granted.';
+ $("coins").innerHTML="";
+ coinList.forEach(c=>{
+ const row=document.createElement("div");
+ row.className="coin";
+ const name=document.createElement("b");
+ name.textContent=c.symbol;
+ const price=document.createElement("span");
+ price.textContent=fmt(+c.lastPrice);
+ const btn=document.createElement("button");
+ btn.textContent="OPEN";
+ btn.onclick=()=>{
+ symbol=c.symbol;
+ $("selectedCoin").textContent=symbol;
+ loadSignal();
+ };
+ row.append(name,price,btn);
+ $("coins").appendChild(row);
  });
+ }catch(e){$("coins").textContent="Market unavailable";}
 }
 
-function clearHistory(){
- document.getElementById('history').textContent='No completed trades yet.';
+async function loadAllFrames(){
+ const frames=["15m","1h","2h","4h"];
+ $("allframes").innerHTML="";
+ for(const tf of frames){
+ try{
+ const k=await get(API+"/klines?symbol="+symbol+"&interval="+tf+"&limit=100");
+ const a=analyze(k);
+ const row=document.createElement("p");
+ row.textContent=tf+" : "+a.side+" | RSI "+a.rsi.toFixed(1);
+ row.className=a.side==="BUY"?"green":a.side==="SELL"?"red":"muted";
+ $("allframes").appendChild(row);
+ }catch(e){}
+ }
 }
 
-document.getElementById('coin').addEventListener('change',loadChart);
+document.querySelectorAll("[data-tf]").forEach(btn=>{
+ btn.onclick=()=>{
+ timeframe=btn.dataset.tf;
+ document.querySelectorAll("[data-tf]").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");
+ loadSignal();
+ };
+});
 
-makeChart();
-loadChart();
-setInterval(loadChart,60000);
+async function refresh(){
+ if(busy)return;
+ busy=true;
+ try{
+ await loadSignal();
+ }finally{busy=false;}
+}
+
+async function start(){
+ await loadCoins();
+ await refresh();
+ await loadAllFrames();
+ setInterval(refresh,30000);
+ setInterval(loadCoins,60000);
+ setInterval(loadAllFrames,60000);
+}
+
+start();
 </script>
 </body>
 </html>
