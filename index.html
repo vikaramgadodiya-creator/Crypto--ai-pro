@@ -6,207 +6,256 @@
 <title>Crypto AI Pro</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#080d19;color:white;
- font-family:Arial,sans-serif;padding:16px;
-}
-header{text-align:center;padding:15px}
-h1{color:#00e5a0;margin:5px}
-.sub{color:#9ca9bd;font-size:13px}
-.stats{
- display:grid;grid-template-columns:1fr 1fr;gap:10px;
-}
-.box{
- background:#141e30;padding:15px;border-radius:12px;
- margin-bottom:12px;
-}
-.box h3{margin:0 0 8px;color:#9ca9bd;font-size:13px}
-.value{font-size:21px;font-weight:bold}
-button{
- background:#00d99a;color:#07131a;border:0;
- padding:13px 22px;border-radius:8px;
- font-weight:bold;width:100%;margin:12px 0;
-}
-.coin{
- background:#141e30;border:1px solid #26344b;
- padding:15px;border-radius:12px;margin:12px 0;
-}
-.coinhead{display:flex;justify-content:space-between}
-.coinname{font-weight:bold;font-size:17px}
-.green{color:#00e5a0}
-.red{color:#ff626f}
-.yellow{color:#ffc857}
-.signal{
- display:inline-block;padding:6px 10px;
- border-radius:6px;background:#26344b;
- font-size:12px;font-weight:bold;
-}
-.details{
- display:grid;grid-template-columns:1fr 1fr;
- gap:12px;margin-top:15px;font-size:13px;
-}
-.details span{display:block;color:#9ca9bd;margin-top:5px}
-footer{text-align:center;color:#8290a5;font-size:12px;padding:20px}
+body{margin:0;background:#07111f;color:#eaf2ff;font-family:Arial,sans-serif}
+header{padding:20px;background:#101f35;border-bottom:1px solid #263b58}
+h1{margin:0;color:#20e3a2;font-size:25px}
+header p{color:#a9bad0;margin:7px 0 0}
+main{padding:14px;max-width:1100px;margin:auto}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card{background:#12233b;border:1px solid #29415f;border-radius:12px;padding:14px;margin-bottom:12px}
+.card small{color:#a9bad0}
+.card strong{display:block;font-size:20px;margin-top:8px}
+h2{font-size:18px;color:#20e3a2}
+.controls{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}
+button,select{background:#193653;color:white;border:1px solid #3c6286;padding:11px;border-radius:8px}
+button.active{background:#087c60}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:11px 7px;border-bottom:1px solid #29415f;text-align:left;white-space:nowrap}
+th{color:#20e3a2}
+.tablewrap{overflow-x:auto}
+.buy{color:#20e3a2;font-weight:bold}
+.sell{color:#ff667b;font-weight:bold}
+.wait{color:#ffc76a;font-weight:bold}
+.muted{color:#a9bad0}
+#status{color:#20e3a2;font-size:13px}
+footer{text-align:center;padding:20px;color:#8295ad;font-size:12px}
 </style>
 </head>
 <body>
-
 <header>
-<h1>🚀 CRYPTO AI PRO</h1>
-<div class="sub">BINANCE LIVE TRADING SIGNAL DASHBOARD</div>
+<h1>⚡ CRYPTO AI PRO</h1>
+<p>Advanced Binance Trading Signal Scanner</p>
+<p id="status">Connecting to Binance...</p>
 </header>
-
+<main>
 <div class="stats">
-<div class="box">
-<h3>MARKET</h3>
-<div class="value green">LIVE</div>
+<div class="card"><small>Coins Monitored</small><strong id="coins">20</strong></div>
+<div class="card"><small>BUY Signals</small><strong id="buys">0</strong></div>
+<div class="card"><small>SELL Signals</small><strong id="sells">0</strong></div>
+<div class="card"><small>Market Scanner</small><strong id="scanned">0</strong></div>
 </div>
-<div class="box">
-<h3>COINS TRACKED</h3>
-<div class="value" id="total">0</div>
+
+<div class="controls">
+<button class="active" onclick="setTF('5m',this)">5 MIN</button>
+<button onclick="setTF('15m',this)">15 MIN</button>
+<button onclick="scan()">🔄 Refresh</button>
+</div>
+
+<div class="card">
+<h2>Live Market Signals</h2>
+<div class="tablewrap">
+<table>
+<thead><tr>
+<th>Coin</th><th>Price</th><th>Signal</th>
+<th>Strength</th><th>RSI</th>
+</tr></thead>
+<tbody id="market">
+<tr><td colspan="5">Loading market data...</td></tr>
+</tbody>
+</table>
 </div>
 </div>
 
-<button onclick="loadCoins()">🔄 REFRESH LIVE SIGNALS</button>
+<div class="card">
+<h2>🎯 Trading Analysis</h2>
+<div id="analysis" class="muted">Select a coin from the market table.</div>
+</div>
 
-<div id="status" class="sub">Connecting to Binance...</div>
-<div id="coins"></div>
+<div class="card">
+<h2>📊 Trade Levels</h2>
+<div id="levels" class="muted">Waiting for signal...</div>
+</div>
 
-<footer>
-Crypto AI Pro | Informational signals only.<br>
-Trading involves risk. No profit is guaranteed.
-</footer>
+<div class="card">
+<h2>📚 Trading History</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Time</th><th>Coin</th><th>Signal</th><th>Price</th></tr></thead>
+<tbody id="history"><tr><td colspan="4">No signals yet</td></tr></tbody>
+</table>
+</div>
+</div>
+</main>
+<footer>Crypto AI Pro | Market analysis for educational purposes only.</footer>
 
 <script>
-const excluded=["USDCUSDT","FDUSDUSDT","TUSDUSDT","USDPUSDT","DAIUSDT"];
+const symbols=[
+"BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT","XRPUSDT",
+"ADAUSDT","DOGEUSDT","AVAXUSDT","LINKUSDT","DOTUSDT",
+"TRXUSDT","LTCUSDT","BCHUSDT","ATOMUSDT","NEARUSDT",
+"APTUSDT","SUIUSDT","ETCUSDT","FILUSDT","UNIUSDT"
+];
 
-function ema(data,period){
- let k=2/(period+1);
- let result=data[0];
- for(let i=1;i<data.length;i++){
- result=data[i]*k+result*(1-k);
- }
- return result;
+let timeframe="5m";
+let results=[];
+let history=[];
+let selected=null;
+let busy=false;
+
+function setTF(tf,btn){
+timeframe=tf;
+document.querySelectorAll(".controls button").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+scan();
 }
 
-function rsi(data){
- let gains=0,losses=0;
- for(let i=data.length-14;i<data.length;i++){
- let diff=data[i]-data[i-1];
- if(diff>0)gains+=diff;
- else losses-=diff;
- }
- if(losses===0)return 100;
- return 100-(100/(1+gains/losses));
+function ema(values,period){
+if(values.length<period)return values[values.length-1]||0;
+let k=2/(period+1);
+let e=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+for(let i=period;i<values.length;i++)e=values[i]*k+e*(1-k);
+return e;
 }
 
-function analyze(candles){
- let closes=candles.map(c=>Number(c[4]));
- let last=closes[closes.length-1];
- let fast=ema(closes.slice(-30),9);
- let slow=ema(closes.slice(-30),21);
- let strength=rsi(closes);
- let signal="WAIT";
-
- if(fast>slow && strength>=50 && strength<=68)
- signal="BUY";
- else if(fast<slow && strength>=32 && strength<=50)
- signal="SELL";
-
- let ranges=candles.slice(-14);
- let atr=ranges.reduce((sum,c)=>{
- return sum+(Number(c[2])-Number(c[3]));
- },0)/ranges.length;
-
- let stop=signal==="BUY"?last-atr*1.5:
- signal==="SELL"?last+atr*1.5:0;
-
- return {last,strength,signal,stop};
+function rsi(values){
+let gains=0,losses=0;
+for(let i=values.length-14;i<values.length;i++){
+let d=values[i]-values[i-1];
+if(d>0)gains+=d;else losses-=d;
+}
+let avgGain=gains/14,avgLoss=losses/14;
+if(avgLoss===0)return 100;
+return 100-(100/(1+avgGain/avgLoss));
 }
 
-async function getSignal(symbol,interval){
- let url="https://api.binance.com/api/v3/klines?symbol="+
- symbol+"&interval="+interval+"&limit=50";
- let response=await fetch(url);
- if(!response.ok)throw Error("Market data unavailable");
- let data=await response.json();
- return analyze(data);
+async function analyze(symbol){
+const url="https://api.binance.com/api/v3/klines?symbol="+symbol+"&interval="+timeframe+"&limit=100";
+const response=await fetch(url);
+if(!response.ok)throw new Error("Market unavailable");
+const data=await response.json();
+const candles=data.map(x=>({
+close:+x[4],high:+x[2],low:+x[3]
+}));
+const prices=candles.map(x=>x.close);
+const price=prices[prices.length-1];
+const fast=ema(prices,9);
+const slow=ema(prices,21);
+const momentum=ema(prices,12)-ema(prices,26);
+const strengthRsi=rsi(prices);
+let score=0;
+if(fast>slow)score+=1;else score-=1;
+if(momentum>0)score+=1;else score-=1;
+if(strengthRsi>50&&strengthRsi<70)score+=1;
+else if(strengthRsi<50&&strengthRsi>30)score-=1;
+let signal="NO SIGNAL";
+if(score>=2)signal="BUY";
+if(score<=-2)signal="SELL";
+const strength=Math.round(Math.abs(score)/3*100);
+const ranges=candles.slice(-14);
+const high=Math.max(...ranges.map(x=>x.high));
+const low=Math.min(...ranges.map(x=>x.low));
+let sl=0,tp1=0,tp2=0,tp3=0;
+if(signal==="BUY"){
+sl=low;
+let risk=price-sl;
+tp1=price+risk;
+tp2=price+risk*2;
+tp3=price+risk*3;
+}
+if(signal==="SELL"){
+sl=high;
+let risk=sl-price;
+tp1=price-risk;
+tp2=price-risk*2;
+tp3=price-risk*3;
+}
+return {symbol,price,signal,strength,rsi:strengthRsi,sl,tp1,tp2,tp3,fast,slow};
 }
 
-async function loadCoins(){
- const area=document.getElementById("coins");
- const status=document.getElementById("status");
- status.textContent="Loading Binance market data...";
- area.innerHTML="";
-
- try{
- let response=await fetch(
- "https://api.binance.com/api/v3/ticker/24hr"
- );
- if(!response.ok)throw Error("Binance connection failed");
-
- let tickers=await response.json();
- let top=tickers.filter(x=>
- x.symbol.endsWith("USDT") &&
- !excluded.includes(x.symbol) &&
- Number(x.lastPrice)>0
- ).sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume))
- .slice(0,20);
-
- document.getElementById("total").textContent=top.length;
-
- for(let coin of top){
- let name=coin.symbol.replace("USDT","");
- let price=Number(coin.lastPrice);
- let change=Number(coin.priceChangePercent);
-
- let card=document.createElement("div");
- card.className="coin";
- card.innerHTML=`
- <div class="coinhead">
- <div class="coinname">${name}/USDT</div>
- <div class="${change>=0?'green':'red'}">
- ${change.toFixed(2)}%
- </div>
- </div>
- <div style="font-size:21px;margin-top:12px">
- $${price.toLocaleString("en-US",{maximumFractionDigits:8})}
- </div>
- <div class="details">
- <div>5 MIN SIGNAL<span id="${name}5">Loading...</span></div>
- <div>15 MIN SIGNAL<span id="${name}15">Loading...</span></div>
- <div>5 MIN STOP LOSS<span id="${name}s5">-</span></div>
- <div>15 MIN STOP LOSS<span id="${name}s15">-</span></div>
- </div>`;
- area.appendChild(card);
-
- for(let interval of ["5m","15m"]){
- try{
- let result=await getSignal(coin.symbol,interval);
- let suffix=interval==="5m"?"5":"15";
- let signalElement=document.getElementById(name+suffix);
- signalElement.className=
- result.signal==="BUY"?"green":
- result.signal==="SELL"?"red":"yellow";
- signalElement.innerHTML=
- '<b>'+result.signal+'</b> | RSI '+result.strength.toFixed(1);
-
- document.getElementById(name+"s"+suffix).textContent=
- result.stop?result.stop.toFixed(6):"No signal";
- }catch(e){
- document.getElementById(name+(interval==="5m"?"5":"15"))
- .textContent="Unavailable";
- }
- }
- }
-
- status.textContent="Live market data loaded successfully.";
- }catch(error){
- status.textContent="Connection error: Please try Refresh.";
- }
+function money(n){
+return Number(n).toLocaleString("en-US",{maximumFractionDigits:6});
 }
 
-loadCoins();
+function choose(symbol){
+selected=results.find(x=>x.symbol===symbol);
+showAnalysis();
+}
+
+function showAnalysis(){
+if(!selected)return;
+let x=selected;
+document.getElementById("analysis").innerHTML=
+"<b>"+x.symbol+"</b><br>Timeframe: "+timeframe+
+"<br>Current Price: $"+money(x.price)+
+"<br>Signal: <b class='"+(x.signal==="BUY"?"buy":x.signal==="SELL"?"sell":"wait")+"'>"+x.signal+"</b>"+
+"<br>Signal Strength: "+x.strength+"%"+
+"<br>RSI: "+x.rsi.toFixed(2)+
+"<br>EMA 9: "+money(x.fast)+"<br>EMA 21: "+money(x.slow);
+
+document.getElementById("levels").innerHTML=
+"Entry Price: $"+money(x.price)+
+"<br>Stop Loss: $"+money(x.sl)+
+"<br>Target 1: $"+money(x.tp1)+
+"<br>Target 2: $"+money(x.tp2)+
+"<br>Target 3: $"+money(x.tp3);
+}
+
+function render(){
+let html="";
+results.forEach(x=>{
+html+="<tr onclick=\"choose('"+x.symbol+"')\" style='cursor:pointer'>"+
+"<td>"+x.symbol.replace("USDT","")+"</td>"+
+"<td>$"+money(x.price)+"</td>"+
+"<td class='"+(x.signal==="BUY"?"buy":x.signal==="SELL"?"sell":"wait")+"'>"+x.signal+"</td>"+
+"<td>"+x.strength+"%</td>"+
+"<td>"+x.rsi.toFixed(1)+"</td></tr>";
+});
+document.getElementById("market").innerHTML=html;
+document.getElementById("buys").textContent=results.filter(x=>x.signal==="BUY").length;
+document.getElementById("sells").textContent=results.filter(x=>x.signal==="SELL").length;
+document.getElementById("scanned").textContent=results.length;
+}
+
+function addHistory(x){
+if(x.signal==="NO SIGNAL")return;
+let key=x.symbol+x.signal+timeframe;
+if(history.some(h=>h.key===key&&h.price===x.price))return;
+history.unshift({key,symbol:x.symbol,signal:x.signal,price:x.price,time:new Date().toLocaleTimeString()});
+history=history.slice(0,30);
+document.getElementById("history").innerHTML=history.map(h=>
+"<tr><td>"+h.time+"</td><td>"+h.symbol+"</td><td>"+h.signal+"</td><td>$"+money(h.price)+"</td></tr>"
+).join("");
+}
+
+async function scan(){
+if(busy)return;
+busy=true;
+document.getElementById("status").textContent="Scanning Binance market...";
+let found=[];
+let errors=0;
+for(let i=0;i<symbols.length;i+=4){
+let batch=symbols.slice(i,i+4);
+let values=await Promise.all(batch.map(async s=>{
+try{return await analyze(s)}catch(e){errors++;return null}
+}));
+found.push(...values.filter(Boolean));
+}
+results=found;
+render();
+found.forEach(addHistory);
+if(selected){
+selected=results.find(x=>x.symbol===selected.symbol)||null;
+showAnalysis();
+}
+document.getElementById("status").textContent=
+"Last update: "+new Date().toLocaleTimeString()+
+" | "+results.length+"/20 coins loaded"+
+(errors?" | Some data unavailable":"");
+busy=false;
+}
+
+scan();
+setInterval(scan,60000);
 </script>
 </body>
 </html>
