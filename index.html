@@ -7,39 +7,40 @@
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101722;color:#e8edf5;font-family:Arial,sans-serif}
+body{margin:0;background:#101722;color:#eee;font-family:Arial}
 header{background:#172638;padding:16px;font-size:20px;font-weight:bold}
 .panel{background:#192636;margin:9px;padding:12px;border-radius:10px}
-h3{font-size:15px;margin:4px 0 12px}
-.status,.small{font-size:12px;color:#aabbd0;padding:7px}
-.controls{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+h3{font-size:15px}
 button,select{background:#26384c;color:white;border:1px solid #40546b;padding:10px;border-radius:6px}
 button.active{background:#167d58}
-#chart{height:350px;width:100%}
+.controls{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.status,.small{font-size:12px;color:#aabbd0;padding:7px}
 #coins{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
-.coin{background:#25364a;padding:10px;border-radius:7px;font-size:12px;cursor:pointer}
+.coin{background:#25364a;padding:10px;border-radius:7px;font-size:12px}
 .buy{color:#20d99a;font-weight:bold}
 .sell{color:#ff6475;font-weight:bold}
 .wait{color:#ffc857}
-.price{font-size:23px;font-weight:bold;padding:8px}
+#chartWrap{height:390px;position:relative;width:100%;overflow:hidden}
+#chart{height:390px;width:100%}
+#signalBox{position:absolute;z-index:5;display:none;width:190px;padding:9px;border-radius:8px;font-size:12px;line-height:1.7;font-weight:bold;pointer-events:none;box-shadow:0 3px 14px #0009}
+#signalBox.buybox{background:#123e30;border:2px solid #20d99a;color:#d7ffec}
+#signalBox.sellbox{background:#4a2029;border:2px solid #ff6475;color:#ffe0e4}
+.price{font-size:22px;padding:8px}
 table{width:100%;border-collapse:collapse;font-size:12px}
 td,th{padding:9px 5px;border-bottom:1px solid #304052;text-align:left}
-#opportunities,#history{font-size:12px;line-height:1.8}
 </style>
 </head>
 <body>
-
 <header>🚀 Crypto AI Pro — Binance Live Signals</header>
-<div class="status" id="status">Binance से कनेक्ट हो रहा है...</div>
+<div class="status" id="status">Connecting to Binance...</div>
 
 <div class="panel">
-<h3>Top 20 Live Coin Scanner</h3>
-<div class="small">सबसे मजबूत सिग्नल वाला कॉइन अपने आप चुना जाएगा।</div>
-<div id="coins">Coins loading...</div>
+<h3>Top 20 Coin Scanner</h3>
+<div id="coins">Loading coins...</div>
 </div>
 
 <div class="panel">
-<h3>Live Chart — Selected Coin</h3>
+<h3>Live Candlestick Chart</h3>
 <select id="coinSelect"></select>
 <div class="controls">
 <button class="tf active" data-tf="15m">15 मिनट</button>
@@ -49,15 +50,16 @@ td,th{padding:9px 5px;border-bottom:1px solid #304052;text-align:left}
 </div>
 <div class="price" id="price">-- USDT</div>
 <div id="signal" class="wait">WAIT</div>
-<div class="small" id="signalTime">सिग्नल का इंतजार है</div>
-<div id="chart"></div>
-<div class="controls">
-<button id="autoBtn" class="active">AUTO COIN: ON</button>
+<div class="small" id="signalTime">Signal waiting</div>
+<div id="chartWrap">
+ <div id="chart"></div>
+ <div id="signalBox"></div>
 </div>
+<button id="autoBtn" class="active">AUTO COIN: ON</button>
 </div>
 
 <div class="panel">
-<h3>Trade Entry और Targets</h3>
+<h3>Signal Details</h3>
 <table>
 <tr><td>Direction</td><td id="direction">--</td></tr>
 <tr><td>Timeframe</td><td id="timeframe">--</td></tr>
@@ -72,14 +74,12 @@ td,th{padding:9px 5px;border-bottom:1px solid #304052;text-align:left}
 
 <div class="panel">
 <h3>All Timeframe Signals</h3>
-<table>
-<thead><tr><th>Time</th><th>Signal</th><th>Entry</th><th>SL</th><th>T1</th></tr></thead>
-<tbody id="signals"></tbody>
-</table>
+<table><thead><tr><th>Time</th><th>Signal</th><th>Entry</th><th>SL</th><th>T1</th></tr></thead>
+<tbody id="signals"></tbody></table>
 </div>
 
 <div class="panel">
-<h3>Strongest Trading Opportunities</h3>
+<h3>Strongest Opportunities</h3>
 <div id="opportunities">Scanning...</div>
 </div>
 
@@ -91,11 +91,9 @@ td,th{padding:9px 5px;border-bottom:1px solid #304052;text-align:left}
 <script>
 const API="https://api.binance.com/api/v3";
 const TFS=["15m","1h","2h","4h"];
-const data={},states={},prices={};
-let symbols=["BTCUSDT"];
-let selected="BTCUSDT",tf="15m",auto=true;
-let chart,candleSeries,ws,priceLines=[];
-let history=[];
+let symbols=["BTCUSDT"],selected="BTCUSDT",tf="15m",auto=true;
+let data={},states={},prices={},history=[];
+let chart,series,ws,lines=[];
 
 const $=id=>document.getElementById(id);
 const key=(s,t)=>s+"_"+t;
@@ -103,234 +101,190 @@ const fmt=n=>Number(n).toPrecision(7);
 
 async function get(url){
  const r=await fetch(url);
- if(!r.ok)throw Error("Binance error "+r.status);
+ if(!r.ok)throw Error("Binance "+r.status);
  return r.json();
+}
+
+function ema(values,period){
+ let k=2/(period+1),v=values[0];
+ for(let i=1;i<values.length;i++)v=values[i]*k+v*(1-k);
+ return v;
 }
 
 function indicators(a){
  if(!a||a.length<30)return null;
- const c=a.map(x=>x.close);
- function ema(v,p){
-  let k=2/(p+1),x=v[0];
-  for(let i=1;i<v.length;i++)x=v[i]*k+v[i-1]*0+k*x-k*x;
-  return x;
- }
- let gain=0,loss=0;
+ let c=a.map(x=>x.close),gain=0,loss=0;
  for(let i=c.length-14;i<c.length;i++){
   let d=c[i]-c[i-1];
   if(d>0)gain+=d;else loss-=d;
  }
  let rs=loss===0?100:gain/loss;
- let rsi=100-100/(1+rs);
- let tr=[];
- for(let i=1;i<a.length;i++){
+ let rsi=100-100/(1+rs),tr=[];
+ for(let i=1;i<a.length;i++)
   tr.push(Math.max(a[i].high-a[i].low,
    Math.abs(a[i].high-a[i-1].close),
    Math.abs(a[i].low-a[i-1].close)));
- }
- let atr=tr.slice(-14).reduce((x,y)=>x+y,0)/14;
- return {
-  e9:ema(c.slice(-40),9),
-  e21:ema(c.slice(-50),21),
-  rsi,atr,close:c[c.length-1]
- };
+ return {e9:ema(c.slice(-40),9),e21:ema(c.slice(-50),21),
+  rsi,atr:tr.slice(-14).reduce((x,y)=>x+y,0)/14,
+  close:c[c.length-1]};
 }
 
 function evaluate(s,t){
- const a=data[key(s,t)];
- if(!a||a.length<30)return;
- const ind=indicators(a);
- if(!ind)return;
-
+ let a=data[key(s,t)],v=indicators(a);
+ if(!v)return;
  let direction="WAIT";
- if(ind.e9>ind.e21&&ind.close>ind.e9&&ind.rsi>=53&&ind.rsi<=70)
-  direction="BUY";
- else if(ind.e9<ind.e21&&ind.close<ind.e9&&ind.rsi>=30&&ind.rsi<=47)
-  direction="SELL";
-
+ if(v.e9>v.e21&&v.close>v.e9&&v.rsi>=53&&v.rsi<=70)direction="BUY";
+ if(v.e9<v.e21&&v.close<v.e9&&v.rsi>=30&&v.rsi<=47)direction="SELL";
  if(direction==="WAIT")return;
 
- const k=key(s,t),old=states[k];
- let gap=Math.abs(ind.e9-ind.e21)/ind.close*10000;
- let score=Math.abs(ind.rsi-50)+gap;
-
+ let k=key(s,t),old=states[k];
+ let score=Math.abs(v.rsi-50)+Math.abs(v.e9-v.e21)/v.close*10000;
  if(!old||old.direction!==direction){
-  let risk=ind.atr*1.5,entry=ind.close;
-  let st={
-   direction,entry,
-   stop:direction==="BUY"?entry-risk:entry+risk,
-   target1:direction==="BUY"?entry+risk*1.5:entry-risk*1.5,
-   target2:direction==="BUY"?entry+risk*2.25:entry-risk*2.25,
-   target3:direction==="BUY"?entry+risk*3:entry-risk*3,
-   score,rsi:ind.rsi,
-   time:new Date().toLocaleString("en-IN")
+  let risk=v.atr*1.5,e=v.close;
+  old=states[k]={
+   direction,entry:e,
+   stop:direction==="BUY"?e-risk:e+risk,
+   target1:direction==="BUY"?e+risk*1.5:e-risk*1.5,
+   target2:direction==="BUY"?e+risk*2.25:e-risk*2.25,
+   target3:direction==="BUY"?e+risk*3:e-risk*3,
+   score,rsi:v.rsi,time:new Date().toLocaleString("en-IN")
   };
-  states[k]=st;
-  history.unshift({coin:s,tf:t,...st});
+  history.unshift({coin:s,tf,...old});
   history=history.slice(0,50);
  }else{
-  old.score=score;
-  old.rsi=ind.rsi;
-  // Stop loss केवल लाभ की दिशा में आगे जाएगा
-  if(direction==="BUY")
-   old.stop=Math.max(old.stop,ind.close-ind.atr*1.5);
-  else
-   old.stop=Math.min(old.stop,ind.close+ind.atr*1.5);
+  old.score=score;old.rsi=v.rsi;
+  if(direction==="BUY")old.stop=Math.max(old.stop,v.close-v.atr*1.5);
+  else old.stop=Math.min(old.stop,v.close+v.atr*1.5);
  }
  render();
 }
 
 async function loadMarket(){
  try{
-  $("status").textContent="Binance Top 20 coins scan हो रहे हैं...";
-  const all=await get(API+"/ticker/24hr");
+  $("status").textContent="Scanning Binance Top 20...";
+  let all=await get(API+"/ticker/24hr");
   symbols=all.filter(x=>x.symbol.endsWith("USDT"))
    .filter(x=>!/(UP|DOWN|BULL|BEAR|USDC|FDUSD)USDT$/.test(x.symbol))
    .sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume))
    .slice(0,20).map(x=>x.symbol);
-
-  if(!symbols.includes("BTCUSDT"))symbols.unshift("BTCUSDT");
-  symbols=symbols.slice(0,20);
-
-  $("coinSelect").innerHTML=symbols.map(s=>
-   `<option value="${s}">${s}</option>`).join("");
-
+  if(!symbols.includes("BTCUSDT"))symbols[19]="BTCUSDT";
+  $("coinSelect").innerHTML=symbols.map(s=>`<option>${s}</option>`).join("");
   await loadCandles();
   startSocket();
   autoSelect();
   render();
- }catch(e){
-  $("status").textContent="Connection error: "+e.message;
- }
+ }catch(e){$("status").textContent="Connection error: "+e.message;}
 }
 
 async function loadCandles(){
  let jobs=[];
- for(const s of symbols){
-  for(const t of TFS){
-   jobs.push(async()=>{
-    try{
-     const rows=await get(API+"/klines?symbol="+s+"&interval="+t+"&limit=100");
-     data[key(s,t)]=rows.map(r=>({
-      time:Math.floor(r[0]/1000),
-      open:+r[1],high:+r[2],low:+r[3],
-      close:+r[4],volume:+r[5]
-     }));
-     evaluate(s,t);
-    }catch(e){}
-   });
-  }
- }
- for(let i=0;i<jobs.length;i+=6){
+ for(let s of symbols)for(let t of TFS)jobs.push(async()=>{
+  try{
+   let r=await get(API+"/klines?symbol="+s+"&interval="+t+"&limit=100");
+   data[key(s,t)]=r.map(x=>({time:Math.floor(x[0]/1000),
+    open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]}));
+   evaluate(s,t);
+  }catch(e){}
+ });
+ for(let i=0;i<jobs.length;i+=6)
   await Promise.all(jobs.slice(i,i+6).map(f=>f()));
- }
 }
 
 function startSocket(){
  if(ws)ws.close();
  let streams=[];
- for(const s of symbols)
-  for(const t of TFS)
-   streams.push(s.toLowerCase()+"@kline_"+t);
-
+ for(let s of symbols)for(let t of TFS)
+  streams.push(s.toLowerCase()+"@kline_"+t);
  ws=new WebSocket("wss://stream.binance.com:9443/stream?streams="+streams.join("/"));
-
- ws.onopen=()=>{$("status").textContent="🟢 LIVE — Binance WebSocket Connected";};
+ ws.onopen=()=>{$("status").textContent="🟢 Binance LIVE Connected";};
  ws.onmessage=e=>{
-  const msg=JSON.parse(e.data),k=msg.data?.k;
+  let k=JSON.parse(e.data).data?.k;
   if(!k)return;
   let s=k.s,t=k.i,a=data[key(s,t)];
   if(!a)return;
-  let candle={
-   time:Math.floor(k.t/1000),
-   open:+k.o,high:+k.h,low:+k.l,close:+k.c,
-   volume:+k.v
-  };
-  if(a.length&&a[a.length-1].time===candle.time)
-   a[a.length-1]=candle;
-  else a.push(candle);
-  if(a.length>150)a.shift();
-
+  let c={time:Math.floor(k.t/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c};
+  if(a[a.length-1].time===c.time)a[a.length-1]=c;else a.push(c);
   prices[s]=+k.c;
   if(k.x)evaluate(s,t);
-
   if(s===selected){
    $("price").textContent=fmt(+k.c)+" USDT";
    if(t===tf)drawChart();
   }
   renderCoins();
  };
- ws.onclose=()=>{
-  $("status").textContent="Reconnecting...";
-  setTimeout(startSocket,5000);
- };
+ ws.onclose=()=>setTimeout(startSocket,5000);
  ws.onerror=()=>ws.close();
 }
 
 function setupChart(){
  chart=LightweightCharts.createChart($("chart"),{
-  width:$("chart").clientWidth,height:350,
+  width:$("chart").clientWidth,height:390,
   layout:{background:{color:"#192636"},textColor:"#cbd5e1"},
   grid:{vertLines:{color:"#293a4d"},horzLines:{color:"#293a4d"}},
-  rightPriceScale:{borderColor:"#40546b"},
-  timeScale:{borderColor:"#40546b",timeVisible:true}
+  timeScale:{timeVisible:true}
  });
- candleSeries=chart.addCandlestickSeries({
+ series=chart.addCandlestickSeries({
   upColor:"#16c784",downColor:"#ea3943",
   borderUpColor:"#16c784",borderDownColor:"#ea3943",
   wickUpColor:"#16c784",wickDownColor:"#ea3943"
  });
  window.addEventListener("resize",()=>{
   chart.applyOptions({width:$("chart").clientWidth});
+  positionBox();
  });
+ chart.timeScale().subscribeVisibleTimeRangeChange(positionBox);
+}
+
+function positionBox(){
+ let box=$("signalBox"),a=data[key(selected,tf)],st=states[key(selected,tf)];
+ if(!st||!a||!a.length){box.style.display="none";return;}
+ let last=a[a.length-1];
+ let x=chart.timeScale().timeToCoordinate(last.time);
+ let y=series.priceToCoordinate(last.close);
+ if(x===null||y===null){box.style.display="none";return;}
+ let width=190,height=145;
+ let left=Math.max(3,Math.min(x-width/2,$("chartWrap").clientWidth-width-3));
+ let top=st.direction==="BUY"?y+12:y-height-12;
+ top=Math.max(3,Math.min(top,390-height-3));
+ box.style.left=left+"px";
+ box.style.top=top+"px";
+ box.style.display="block";
+ box.className=st.direction==="BUY"?"buybox":"sellbox";
+ box.innerHTML=
+  `<div>${st.direction} SIGNAL | ${tf}</div>
+   Entry: ${fmt(st.entry)}<br>
+   Stop Loss: ${fmt(st.stop)}<br>
+   Target 1: ${fmt(st.target1)}<br>
+   Target 2: ${fmt(st.target2)}<br>
+   Target 3: ${fmt(st.target3)}`;
 }
 
 function drawChart(){
- if(!candleSeries)return;
- const a=data[key(selected,tf)];
+ let a=data[key(selected,tf)];
  if(!a||!a.length)return;
-
- candleSeries.setData(a.map(c=>({
-  time:c.time,open:c.open,high:c.high,low:c.low,close:c.close
- })));
-
- priceLines.forEach(p=>candleSeries.removePriceLine(p));
- priceLines=[];
-
- const st=states[key(selected,tf)];
+ series.setData(a.map(c=>({time:c.time,open:c.open,high:c.high,low:c.low,close:c.close})));
+ lines.forEach(p=>series.removePriceLine(p));lines=[];
+ let st=states[key(selected,tf)];
  if(st){
-  candleSeries.setMarkers([{
-   time:a[a.length-1].time,
+  series.setMarkers([{time:a[a.length-1].time,
    position:st.direction==="BUY"?"belowBar":"aboveBar",
    color:st.direction==="BUY"?"#16c784":"#ea3943",
    shape:st.direction==="BUY"?"arrowUp":"arrowDown",
-   text:st.direction+" "+tf
-  }]);
-
-  const levels=[
-   [st.entry,"ENTRY","#f5d76e"],
-   [st.stop,"STOP LOSS","#ea3943"],
-   [st.target1,"TARGET 1","#16c784"],
-   [st.target2,"TARGET 2","#16c784"],
-   [st.target3,"TARGET 3","#16c784"]
-  ];
-  levels.forEach(x=>{
-   priceLines.push(candleSeries.createPriceLine({
-    price:x[0],color:x[2],lineWidth:1,
-    lineStyle:2,axisLabelVisible:true,title:x[1]
-   }));
-  });
- }else{
-  candleSeries.setMarkers([]);
- }
+   text:st.direction+" "+tf}]);
+  [[st.entry,"ENTRY","#f5d76e"],[st.stop,"SL","#ea3943"],
+   [st.target1,"T1","#16c784"],[st.target2,"T2","#16c784"],
+   [st.target3,"T3","#16c784"]].forEach(v=>{
+    lines.push(series.createPriceLine({price:v[0],color:v[2],
+     lineWidth:1,lineStyle:2,axisLabelVisible:true,title:v[1]}));
+   });
+ }else series.setMarkers([]);
  chart.timeScale().fitContent();
+ setTimeout(positionBox,50);
 }
 
 function autoSelect(){
  if(!auto)return;
- let list=symbols.map(s=>({
-  s,x:states[key(s,tf)]
- })).filter(o=>o.x);
+ let list=symbols.map(s=>({s,x:states[key(s,tf)]})).filter(o=>o.x);
  list.sort((a,b)=>b.x.score-a.x.score);
  selected=list.length?list[0].s:"BTCUSDT";
  $("coinSelect").value=selected;
@@ -338,91 +292,63 @@ function autoSelect(){
 
 function renderCoins(){
  $("coins").innerHTML=symbols.map(s=>{
-  let p=prices[s];
   let st=states[key(s,tf)];
-  return `<div class="coin" onclick="choose('${s}')">
-   <b>${s}</b><br>${p?fmt(p):"--"} USDT<br>
-   <span class="${st?.direction==="BUY"?"buy":st?.direction==="SELL"?"sell":"wait"}">
-   ${st?st.direction:"SCANNING"}</span>
-  </div>`;
+  return `<div class="coin" onclick="choose('${s}')"><b>${s}</b><br>
+   ${prices[s]?fmt(prices[s]):"--"} USDT<br>
+   <span class="${st?.direction==="BUY"?"buy":st?.direction==="SELL"?"sell":"wait"}">${st?.direction||"SCANNING"}</span></div>`;
  }).join("");
 }
 
 function render(){
  renderCoins();
  if(auto)autoSelect();
-
- const st=states[key(selected,tf)];
+ let st=states[key(selected,tf)];
  $("coinSelect").value=selected;
+ $("signal").textContent=st?st.direction:"WAIT";
+ $("signal").className=st?(st.direction==="BUY"?"buy":"sell"):"wait";
+ $("signalTime").textContent=st?"Signal: "+st.time:"No confirmed signal";
+ [["direction",st?.direction],["timeframe",st?tf:null],
+  ["entry",st?fmt(st.entry):null],["sl",st?fmt(st.stop):null],
+  ["tp1",st?fmt(st.target1):null],["tp2",st?fmt(st.target2):null],
+  ["tp3",st?fmt(st.target3):null],["rsi",st?st.rsi.toFixed(2):null]]
+  .forEach(v=>$(v[0]).textContent=v[1]||"--");
 
- if(st){
-  $("signal").textContent=st.direction;
-  $("signal").className=st.direction==="BUY"?"buy":"sell";
-  $("signalTime").textContent="Signal: "+st.time;
-  $("direction").textContent=st.direction;
-  $("timeframe").textContent=tf;
-  $("entry").textContent=fmt(st.entry);
-  $("sl").textContent=fmt(st.stop);
-  $("tp1").textContent=fmt(st.target1);
-  $("tp2").textContent=fmt(st.target2);
-  $("tp3").textContent=fmt(st.target3);
-  $("rsi").textContent=st.rsi.toFixed(2);
- }else{
-  $("signal").textContent="WAIT — No confirmed signal";
-  $("signal").className="wait";
-  $("signalTime").textContent="इस टाइमफ्रेम पर अभी मजबूत सिग्नल नहीं है";
-  ["direction","timeframe","entry","sl","tp1","tp2","tp3","rsi"]
-   .forEach(id=>$(id).textContent="--");
- }
- let rows=TFS.map(t=>{
+ $("signals").innerHTML=TFS.map(t=>{
   let x=states[key(selected,t)];
   return `<tr><td>${t}</td><td>${x?.direction||"WAIT"}</td>
-   <td>${x?fmt(x.entry):"--"}</td>
-   <td>${x?fmt(x.stop):"--"}</td>
-   <td>${x?fmt(x.target1):"--"}</td></tr>`;
- });
- $("signals").innerHTML=rows.join("");
+  <td>${x?fmt(x.entry):"--"}</td><td>${x?fmt(x.stop):"--"}</td>
+  <td>${x?fmt(x.target1):"--"}</td></tr>`;
+ }).join("");
 
- let opp=symbols.map(s=>({s,x:states[key(s,tf)]}))
-  .filter(o=>o.x).sort((a,b)=>b.x.score-a.x.score);
-
+ let opp=symbols.map(s=>({s,x:states[key(s,tf)]})).filter(o=>o.x)
+  .sort((a,b)=>b.x.score-a.x.score);
  $("opportunities").innerHTML=opp.slice(0,10).map(o=>
-  `${o.s} | ${tf} | <b class="${o.x.direction==="BUY"?"buy":"sell"}">${o.x.direction}</b> | Entry ${fmt(o.x.entry)}`
- ).join("<hr>")||"अभी कोई मजबूत सिग्नल नहीं मिला।";
-
+  `${o.s} | ${tf} | ${o.x.direction} | ${fmt(o.x.entry)}`
+ ).join("<hr>")||"No strong signals";
  $("history").innerHTML=history.slice(0,15).map(x=>
-  `${x.time} | ${x.coin} | ${x.tf} | ${x.direction} | Entry ${fmt(x.entry)}`
+  `${x.time} | ${x.coin} | ${x.tf} | ${x.direction} | ${fmt(x.entry)}`
  ).join("<hr>")||"No signals yet";
-
  drawChart();
 }
 
 function choose(s){
- selected=s;
- auto=false;
+ selected=s;auto=false;
  $("autoBtn").textContent="AUTO COIN: OFF";
  $("autoBtn").classList.remove("active");
  render();
 }
-
 $("coinSelect").onchange=e=>choose(e.target.value);
-
-document.querySelectorAll(".tf").forEach(b=>{
- b.onclick=()=>{
-  tf=b.dataset.tf;
-  document.querySelectorAll(".tf").forEach(x=>x.classList.remove("active"));
-  b.classList.add("active");
-  render();
- };
+document.querySelectorAll(".tf").forEach(b=>b.onclick=()=>{
+ tf=b.dataset.tf;
+ document.querySelectorAll(".tf").forEach(x=>x.classList.remove("active"));
+ b.classList.add("active");render();
 });
-
 $("autoBtn").onclick=()=>{
  auto=!auto;
  $("autoBtn").textContent="AUTO COIN: "+(auto?"ON":"OFF");
  $("autoBtn").classList.toggle("active",auto);
  render();
 };
-
 setupChart();
 loadMarket();
 setInterval(loadMarket,300000);
