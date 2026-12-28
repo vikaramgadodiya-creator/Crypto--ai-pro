@@ -1,136 +1,321 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="hi">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Crypto AI Pro</title>
 <style>
-body{margin:0;padding:14px;background:#0b1220;color:#eaf0ff;font:15px Arial}
-.card{background:#172238;border:1px solid #344866;border-radius:12px;padding:12px;margin:10px 0}
-button,select{padding:10px;border-radius:8px;background:#263d60;color:white}
-.good{color:#5ce0a2}.bad{color:#ff8585}.muted{color:#aab8d0;font-size:13px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.stat{background:#0f1a2d;padding:10px;border-radius:8px}
+*{box-sizing:border-box}
+body{margin:0;background:#08111f;color:#eaf1ff;font:14px Arial;padding:10px}
+h2,h3{margin:12px 0}
+.card{background:#142137;border:1px solid #30435f;border-radius:10px;padding:11px;margin:9px 0}
+.muted{color:#a8b7d0;font-size:12px}
+button,select{background:#263e61;color:white;border:1px solid #526c91;border-radius:7px;padding:9px}
+button{cursor:pointer}
+.good{color:#46e4a0}.bad{color:#ff7777}.wait{color:#ffd36b}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.stat{background:#0c192c;padding:9px;border-radius:7px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{padding:8px 4px;border-bottom:1px solid #30435f;text-align:left}
+canvas{width:100%;height:280px;background:#091322;border-radius:8px;display:block}
+.coin{display:flex;justify-content:space-between;gap:5px;padding:9px 3px;border-bottom:1px solid #30435f}
+#tradebox{border:2px solid #3d638d;background:#101d31}
+.price{font-weight:bold;font-size:17px}
 </style>
 </head>
 <body>
-<h2>Crypto AI Pro</h2>
-<div class="muted">Binance Futures market scanner · Paper trading only</div>
+
+<h2>🚀 CRYPTO AI PRO</h2>
+<div class="muted">BINANCE FUTURES LIVE MARKET · PAPER TRADING</div>
+
 <div class="card">
-<b>महत्वपूर्ण:</b> 85–95% accuracy की गारंटी संभव नहीं है। यह प्रयोगात्मक scanner है।
+ <div class="grid">
+  <div>
+   <label>Timeframe</label><br>
+   <select id="tf">
+    <option>15m</option><option>1h</option>
+    <option>2h</option><option>4h</option>
+   </select>
+  </div>
+  <div>
+   <label>Refresh</label><br>
+   <button onclick="scanAll()">अभी स्कैन करें</button>
+  </div>
+ </div>
+ <p id="status" class="muted">मार्केट डेटा लोड हो रहा है...</p>
+ <div class="grid">
+  <div class="stat">कुल पेपर ट्रेड<br><b id="total">0</b></div>
+  <div class="stat">T1 हिट<br><b id="t1">0</b></div>
+  <div class="stat">SL हिट<br><b id="sl">0</b></div>
+  <div class="stat">Active ट्रेड<br><b id="active">0</b></div>
+ </div>
 </div>
+
+<h3>📊 TOP 20 COINS — LIVE STATUS</h3>
 <div class="card">
-<select id="tf">
-<option>15m</option><option>1h</option><option>2h</option><option>4h</option>
-</select>
-<button id="scan">अभी स्कैन करें</button>
-<p id="status">लोड हो रहा है...</p>
-<div class="grid">
-<div class="stat">कुल ट्रेड <b id="total">0</b></div>
-<div class="stat">T1 हिट <b id="wins">0</b></div>
-<div class="stat">SL <b id="loss">0</b></div>
-<div class="stat">Active <b id="active">0</b></div>
+ <div class="muted">कॉइन चुनने के लिए उसके नाम पर दबाएँ।</div>
+ <div id="coins">कॉइन स्कैन हो रहे हैं...</div>
 </div>
-</div>
-<h3>Early Warning</h3>
-<div id="warnings" class="card">—</div>
-<h3>Paper Signals</h3>
-<div id="setups" class="card">स्कैन जारी...</div>
-<h3>Paper History</h3>
+
+<h3>📈 LIVE CANDLE CHART</h3>
 <div class="card">
-<button id="clear">हिस्ट्री साफ करें</button>
-<div id="history"></div>
+ <b id="chartname">BTCUSDT</b>
+ <span class="muted" id="charttf">15m</span>
+ <div class="price" id="price">--</div>
+ <canvas id="chart" width="700" height="320"></canvas>
+ <div class="muted">हरी/लाल कैंडल · EMA 9 · EMA 21 · बंद कैंडल का डेटा</div>
 </div>
+
+<h3>📦 COMPLETE TRADE ANALYSIS BOX</h3>
+<div class="card" id="tradebox">
+ <div id="signal">स्कैनिंग...</div>
+ <hr>
+ <div class="grid">
+  <div>Entry<br><b id="entry">--</b></div>
+  <div>Stop Loss<br><b id="stop">--</b></div>
+  <div>Target 1<br><b id="target1">--</b></div>
+  <div>Target 2<br><b id="target2">--</b></div>
+  <div>Target 3<br><b id="target3">--</b></div>
+  <div>RSI<br><b id="rsi">--</b></div>
+  <div>EMA 9<br><b id="ema9">--</b></div>
+  <div>EMA 21<br><b id="ema21">--</b></div>
+  <div>ATR<br><b id="atr">--</b></div>
+  <div>Volume Ratio<br><b id="volume">--</b></div>
+  <div>Support<br><b id="support">--</b></div>
+  <div>Resistance<br><b id="resistance">--</b></div>
+ </div>
+ <hr>
+ <b>Market Analysis</b>
+ <p id="analysis" class="muted">डेटा की प्रतीक्षा...</p>
+ <b>Early Warning</b>
+ <p id="warning" class="wait">अभी कोई चेतावनी नहीं।</p>
+ <button onclick="paperTrade()">इस सिग्नल को पेपर ट्रेड में जोड़ें</button>
+</div>
+
+<h3>🧾 PAPER TRADE HISTORY</h3>
+<div class="card">
+ <button onclick="clearHistory()">हिस्ट्री साफ करें</button>
+ <div id="history" class="muted">कोई ट्रेड नहीं।</div>
+</div>
+
+<div class="card muted">
+सिस्टम EMA 9/21, RSI, ATR, वॉल्यूम, सपोर्ट, रेजिस्टेंस, ब्रेकआउट और BTC ट्रेंड जाँचता है। कोई भी स्कोर जीतने की गारंटी या वास्तविक probability नहीं है। अचानक मार्केट क्रैश की निश्चित भविष्यवाणी संभव नहीं है। यह केवल पेपर ट्रेडिंग सिस्टम है, असली ऑर्डर नहीं लगाता।
+</div>
+
 <script>
-const API='https://fapi.binance.com/fapi/v1';
-const $=x=>document.getElementById(x);
-let picks=[],trades=JSON.parse(localStorage.getItem('capTrades')||'[]'),locked=false;
-const fmt=x=>Number(x).toLocaleString('en-US',{maximumFractionDigits:8});
-async function get(u){let r=await fetch(u);if(!r.ok)throw Error('Binance API error');return r.json()}
-function ema(a,p){let k=2/(p+1),v=a[0];for(let i=1;i<a.length;i++)v=a[i]*k+v*(1-k);return v}
-function rsi(a){let g=0,l=0;for(let i=a.length-14;i<a.length;i++){let d=a[i]-a[i-1];if(d>0)g+=d;else l-=d}return l===0?100:100-100/(1+g/l)}
-function atr(k){let s=0;for(let i=k.length-14;i<k.length;i++){let h=+k[i][2],lo=+k[i][3],pc=+k[i-1][4];s+=Math.max(h-lo,Math.abs(h-pc),Math.abs(lo-pc))}return s/14}
+const API="https://fapi.binance.com/fapi/v1";
+const $=id=>document.getElementById(id);
+let universe=[],results={},selected="BTCUSDT",current=null;
+let history=JSON.parse(localStorage.getItem("capHistoryV2")||"[]");
+let busy=false;
+
+const fmt=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:8});
+async function get(url){
+ let r=await fetch(url);
+ if(!r.ok)throw Error("Binance API "+r.status);
+ return r.json();
+}
+function ema(a,p){
+ let k=2/(p+1),v=a[0];
+ for(let i=1;i<a.length;i++)v=a[i]*k+v*(1-k);
+ return v;
+}
+function rsi(a){
+ let g=0,l=0;
+ for(let i=a.length-14;i<a.length;i++){
+  let d=a[i]-a[i-1];
+  if(d>0)g+=d;else l-=d;
+ }
+ return l===0?100:100-100/(1+g/l);
+}
+function atr(k){
+ let s=0;
+ for(let i=k.length-14;i<k.length;i++){
+  let h=+k[i][2],l=+k[i][3],p=+k[i-1][4];
+  s+=Math.max(h-l,Math.abs(h-p),Math.abs(l-p));
+ }
+ return s/14;
+}
 function analyze(raw,bias){
-let k=raw.slice(0,-1),c=k.map(x=>+x[4]),v=k.map(x=>+x[5]),p=c.at(-1);
-let e9=ema(c.slice(-60),9),e21=ema(c.slice(-60),21),r=rsi(c),a=atr(k);
-let vr=v.at(-1)/(v.slice(-21,-1).reduce((x,y)=>x+y,0)/20);
-let hi=Math.max(...k.slice(-21,-1).map(x=>+x[2]));
-let lo=Math.min(...k.slice(-21,-1).map(x=>+x[3]));
-let buy=0,sell=0;
-if(e9>e21)buy+=2;else sell+=2;
-if(p>e9)buy++;else sell++;
-if(r>=53&&r<=68)buy++;
-if(r<=47&&r>=32)sell++;
-if(vr>1.3){if(p>+k.at(-1)[1])buy++;else sell++}
-if(p>hi)buy+=2;if(p<lo)sell+=2;
-if(bias==='UP')buy++;else sell++;
-let side=buy>=6&&buy-sell>=3&&bias==='UP'?'BUY':
-sell>=6&&sell-buy>=3&&bias==='DOWN'?'SELL':null;
-return{side,p,a,r,vr,buy,sell,
-warning:(r<34&&p>lo)||(r>66&&p<hi)};
+ let k=raw.slice(0,-1);
+ let c=k.map(x=>+x[4]),v=k.map(x=>+x[5]);
+ let p=c.at(-1),e9=ema(c.slice(-60),9);
+ let e21=ema(c.slice(-60),21),rr=rsi(c),a=atr(k);
+ let vr=v.at(-1)/(v.slice(-21,-1).reduce((x,y)=>x+y,0)/20);
+ let support=Math.min(...k.slice(-30).map(x=>+x[3]));
+ let resistance=Math.max(...k.slice(-30).map(x=>+x[2]));
+ let buy=0,sell=0;
+ if(e9>e21)buy+=2;else sell+=2;
+ if(p>e9)buy++;else sell++;
+ if(rr>=53&&rr<=68)buy++;
+ if(rr<=47&&rr>=32)sell++;
+ if(vr>1.3){
+  if(p>+k.at(-1)[1])buy++;
+  else sell++;
+ }
+ if(p>resistance)buy+=2;
+ if(p<support)sell+=2;
+ if(bias==="UP")buy++;
+ else sell++;
+ let side="WAIT";
+ if(buy>=6&&buy-sell>=3&&bias==="UP")side="BUY";
+ if(sell>=6&&sell-buy>=3&&bias==="DOWN")side="SELL";
+ let warning="कोई शुरुआती चेतावनी नहीं";
+ if(rr<35)warning="RSI कमजोर स्तर पर — संभावित उछाल पर नजर";
+ if(rr>65)warning="RSI ऊँचा — संभावित गिरावट पर नजर";
+ if(bias==="DOWN"&&side==="BUY")warning="BTC कमजोर — BUY जोखिम";
+ return {p,e9,e21,rr,a,vr,support,resistance,buy,sell,side,warning,k};
 }
-async function scan(){
-if(locked)return;locked=true;
-$('status').textContent='Top 20 कॉइन स्कैन हो रहे हैं...';
-try{
-let tf=$('tf').value;
-let t=await get(API+'/ticker/24hr');
-let top=t.filter(x=>x.symbol.endsWith('USDT')&&!/(USDC|BUSD|FDUSD|TUSD|USDP|DAI)USDT$/.test(x.symbol))
-.sort((a,b)=>+b.quoteVolume- +a.quoteVolume).slice(0,20);
-let bk=(await get(API+`/klines?symbol=BTCUSDT&interval=${tf}&limit=100`)).slice(0,-1);
-let bc=bk.map(x=>+x[4]);
-let bias=ema(bc.slice(-60),9)>ema(bc.slice(-60),21)?'UP':'DOWN';
-let found=[],warn=[];
-for(let i=0;i<top.length;i+=5){
-let batch=await Promise.all(top.slice(i,i+5).map(async x=>{
-try{return[x.symbol,analyze(await get(API+`/klines?symbol=${x.symbol}&interval=${tf}&limit=100`),bias)]}
-catch(e){return null}
-}));
-for(let z of batch){if(!z)continue;if(z[1].warning)warn.push(z);if(z[1].side)found.push(z)}
+async function btcTrend(tf){
+ let k=(await get(API+"/klines?symbol=BTCUSDT&interval="+tf+"&limit=100")).slice(0,-1);
+ let c=k.map(x=>+x[4]);
+ return ema(c.slice(-60),9)>ema(c.slice(-60),21)?"UP":"DOWN";
 }
-picks=found.sort((a,b)=>Math.max(b[1].buy,b[1].sell)-Math.max(a[1].buy,a[1].sell)).slice(0,5);
-$('warnings').innerHTML=warn.length?warn.slice(0,8).map(x=>x[0]+' · शुरुआती चेतावनी · अभी एंट्री नहीं').join('<br>'):'कोई शुरुआती चेतावनी नहीं।';
-$('setups').innerHTML=picks.length?picks.map(([s,x])=>{
-let d=x.side==='BUY'?1:-1,e=x.p,sl=e-d*x.a*1.5;
-let t1=e+d*x.a*1.5,t2=e+d*x.a*2.3,t3=e+d*x.a*3.2;
-return `<div class="card"><b>${s}</b> ${x.side} ${tf}<br>
-Entry ${fmt(e)} · SL ${fmt(sl)}<br>
-T1 ${fmt(t1)} · T2 ${fmt(t2)} · T3 ${fmt(t3)}<br>
-RSI ${x.r.toFixed(1)} · Volume ${x.vr.toFixed(2)}x
-<br><button onclick="add('${s}','${x.side}',${e},${sl},${t1},${t2},${t3})">पेपर ट्रेड जोड़ें</button></div>`;
-}).join(''):'अभी कोई योग्य सिग्नल नहीं।';
-$('status').textContent='अपडेट '+new Date().toLocaleTimeString()+' · BTC trend '+bias;
-}catch(e){$('status').textContent='डेटा त्रुटि: '+e.message}
-finally{locked=false}
+function draw(k,e9,e21){
+ let c=$("chart"),ctx=c.getContext("2d"),w=c.width,h=c.height;
+ ctx.clearRect(0,0,w,h);
+ ctx.fillStyle="#091322";ctx.fillRect(0,0,w,h);
+ let bars=k.slice(-55),hi=Math.max(...bars.map(x=>+x[2]));
+ let lo=Math.min(...bars.map(x=>+x[3]));
+ let pad=(hi-lo)*.12||1;hi+=pad;lo-=pad;
+ let y=p=>h-15-(p-lo)/(hi-lo)*(h-30);
+ for(let j=0;j<5;j++){
+  let yy=15+j*(h-30)/4;
+  ctx.strokeStyle="#26364e";ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(w,yy);ctx.stroke();
+ }
+ let step=w/bars.length;
+ bars.forEach((b,i)=>{
+  let x=i*step+step/2,o=+b[1],cl=+b[4],top=y(Math.max(o,cl)),bottom=y(Math.min(o,cl));
+  ctx.strokeStyle=cl>=o?"#23d69a":"#ff6575";
+  ctx.fillStyle=ctx.strokeStyle;
+  ctx.beginPath();ctx.moveTo(x,y(+b[2]));ctx.lineTo(x,y(+b[3]));ctx.stroke();
+  ctx.fillRect(x-step*.27,top,step*.54,Math.max(2,bottom-top));
+ });
+ function line(period,color){
+  let closes=bars.map(x=>+x[4]),kval=2/(period+1),v=closes[0],arr=[v];
+  for(let i=1;i<closes.length;i++){v=closes[i]*kval+v*(1-kval);arr.push(v)}
+  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
+  arr.forEach((v,i)=>i?ctx.lineTo(i*step+step/2,y(v)):ctx.moveTo(step/2,y(v)));
+  ctx.stroke();
+ }
+ line(9,"#f5c451");line(21,"#55a8ff");
 }
-function add(s,side,e,sl,t1,t2,t3){
-if(trades.some(x=>x.s===s&&x.tf===$('tf').value&&x.status==='ACTIVE'))return alert('Active trade मौजूद है');
-trades.unshift({s,side,e,sl,t1,t2,t3,tf:$('tf').value,status:'ACTIVE',t1hit:false,date:new Date().toLocaleString()});
-save();
+function renderCoins(){
+ $("coins").innerHTML=universe.map(s=>{
+  let x=results[s],st=x?x.side:"SCANNING";
+  let cls=st==="BUY"?"good":st==="SELL"?"bad":st==="WAIT"?"wait":"muted";
+  return `<div class="coin" onclick="selectCoin('${s}')">
+   <b>${s}</b><span class="${cls}">${st}</span>
+   <span class="muted">${x?fmt(x.p):"--"}</span></div>`;
+ }).join("");
 }
-function save(){localStorage.setItem('capTrades',JSON.stringify(trades));renderHistory()}
+function renderDetails(){
+ let x=results[selected];
+ $("chartname").textContent=selected;
+ $("charttf").textContent=$("tf").value;
+ if(!x){$("signal").textContent="इस कॉइन का डेटा आ रहा है...";return}
+ current=x;
+ $("price").textContent=fmt(x.p);
+ draw(x.k,x.e9,x.e21);
+ let cls=x.side==="BUY"?"good":x.side==="SELL"?"bad":"wait";
+ $("signal").innerHTML=`<b class="${cls}">${x.side} SIGNAL · ${selected} · ${$("tf").value}</b>`;
+ let d=x.side==="BUY"?1:x.side==="SELL"?-1:0;
+ $("entry").textContent=d?fmt(x.p):"अभी एंट्री नहीं";
+ $("stop").textContent=d?fmt(x.p-d*x.a*1.5):"--";
+ $("target1").textContent=d?fmt(x.p+d*x.a*1.5):"--";
+ $("target2").textContent=d?fmt(x.p+d*x.a*2.3):"--";
+ $("target3").textContent=d?fmt(x.p+d*x.a*3.2):"--";
+ $("rsi").textContent=x.rr.toFixed(2);
+ $("ema9").textContent=fmt(x.e9);
+ $("ema21").textContent=fmt(x.e21);
+ $("atr").textContent=fmt(x.a);
+ $("volume").textContent=x.vr.toFixed(2)+"x";
+ $("support").textContent=fmt(x.support);
+ $("resistance").textContent=fmt(x.resistance);
+ $("warning").textContent=x.warning;
+ $("analysis").textContent=
+ `EMA trend: ${x.e9>x.e21?"ऊपर":"नीचे"}। RSI ${x.rr.toFixed(1)}। Volume ${x.vr.toFixed(2)}x। BTC filter: ${window.btcBias||"जाँच जारी"}। BUY score ${x.buy}, SELL score ${x.sell}। यह स्कोर probability नहीं है।`;
+}
+async function selectCoin(s){
+ selected=s;
+ if(results[s])renderDetails();
+ else await loadOne(s);
+ renderCoins();
+}
+async function loadOne(s){
+ try{
+  let tf=$("tf").value;
+  let bias=await btcTrend(tf);
+  let raw=await get(API+`/klines?symbol=${s}&interval=${tf}&limit=100`);
+  results[s]=analyze(raw,bias);
+  renderCoins();if(selected===s)renderDetails();
+ }catch(e){}
+}
+async function scanAll(){
+ if(busy)return;busy=true;
+ $("status").textContent="Top 20 कॉइन स्कैन हो रहे हैं...";
+ try{
+  let tf=$("tf").value;
+  let tick=await get(API+"/ticker/24hr");
+  universe=tick.filter(x=>x.symbol.endsWith("USDT")&&!/(USDC|BUSD|FDUSD|TUSD|USDP|DAI)USDT$/.test(x.symbol))
+   .sort((a,b)=>+b.quoteVolume-+a.quoteVolume).slice(0,20).map(x=>x.symbol);
+  let bias=await btcTrend(tf);window.btcBias=bias;
+  results={};
+  for(let i=0;i<universe.length;i+=5){
+   let batch=await Promise.all(universe.slice(i,i+5).map(async s=>{
+    try{
+     let raw=await get(API+`/klines?symbol=${s}&interval=${tf}&limit=100`);
+     return [s,analyze(raw,bias)];
+    }catch(e){return [s,null]}
+   }));
+   batch.forEach(([s,x])=>{if(x)results[s]=x});
+   renderCoins();
+   $("status").textContent=`स्कैनिंग ${Math.min(i+5,20)}/20 · BTC Trend ${bias}`;
+  }
+  if(!results[selected])selected=universe[0]||"BTCUSDT";
+  renderCoins();renderDetails();
+  $("status").textContent=`स्कैन पूरा · ${new Date().toLocaleTimeString()} · BTC Trend ${bias}`;
+ }catch(e){$("status").textContent="डेटा त्रुटि: "+e.message}
+ finally{busy=false}
+}
+function paperTrade(){
+ let x=results[selected];if(!x||!["BUY","SELL"].includes(x.side))return alert("इस कॉइन में अभी योग्य BUY/SELL सिग्नल नहीं है।");
+ if(history.some(t=>t.s===selected&&t.tf===$("tf").value&&t.status==="ACTIVE"))return alert("इसकी सक्रिय पेपर ट्रेड पहले से है।");
+ let d=x.side==="BUY"?1:-1;
+ history.unshift({s:selected,tf:$("tf").value,side:x.side,e:x.p,sl:x.p-d*x.a*1.5,t1:x.p+d*x.a*1.5,t2:x.p+d*x.a*2.3,t3:x.p+d*x.a*3.2,status:"ACTIVE",t1hit:false});
+ saveHistory();
+}
 async function track(){
-for(let x of trades.filter(x=>['ACTIVE','T1 HIT','T2 HIT'].includes(x.status))){
-try{
-let p=+(await get(API+'/ticker/price?symbol='+x.s)).price,up=x.side==='BUY';
-if((up&&p<=x.sl)||(!up&&p>=x.sl))x.status='SL';
-else if(x.status==='ACTIVE'&&((up&&p>=x.t1)||(!up&&p<=x.t1))){x.status='T1 HIT';x.t1hit=true}
-else if(x.status==='T1 HIT'&&((up&&p>=x.t2)||(!up&&p<=x.t2)))x.status='T2 HIT';
-else if(x.status==='T2 HIT'&&((up&&p>=x.t3)||(!up&&p<=x.t3)))x.status='T3 HIT';
-}catch(e){}
+ for(let t of history.filter(x=>["ACTIVE","T1 HIT","T2 HIT"].includes(x.status))){
+  try{
+   let p=+(await get(API+"/ticker/price?symbol="+t.s)).price,up=t.side==="BUY";
+   if((up&&p<=t.sl)||(!up&&p>=t.sl))t.status="SL";
+   else if(t.status==="ACTIVE"&&((up&&p>=t.t1)||(!up&&p<=t.t1))){t.status="T1 HIT";t.t1hit=true}
+   else if(t.status==="T1 HIT"&&((up&&p>=t.t2)||(!up&&p<=t.t2)))t.status="T2 HIT";
+   else if(t.status==="T2 HIT"&&((up&&p>=t.t3)||(!up&&p<=t.t3)))t.status="T3 HIT";
+  }catch(e){}
+ }
+ saveHistory();
 }
-save();
+function saveHistory(){
+ localStorage.setItem("capHistoryV2",JSON.stringify(history));
+ renderHistory();
 }
 function renderHistory(){
-$('total').textContent=trades.length;
-$('wins').textContent=trades.filter(x=>x.t1hit).length;
-$('loss').textContent=trades.filter(x=>x.status==='SL').length;
-$('active').textContent=trades.filter(x=>['ACTIVE','T1 HIT','T2 HIT'].includes(x.status)).length;
-$('history').innerHTML=trades.length?trades.slice(0,30).map(x=>`${x.s} ${x.side} ${x.tf} · ${x.status} · ${x.date}`).join('<br>'):'अभी कोई ट्रेड नहीं।';
+ $("total").textContent=history.length;
+ $("t1").textContent=history.filter(x=>x.t1hit).length;
+ $("sl").textContent=history.filter(x=>x.status==="SL").length;
+ $("active").textContent=history.filter(x=>["ACTIVE","T1 HIT","T2 HIT"].includes(x.status)).length;
+ $("history").innerHTML=history.length?history.slice(0,30).map(x=>`${x.s} ${x.side} ${x.tf} · ${x.status}`).join("<br>"):"कोई ट्रेड नहीं।";
 }
-$('scan').onclick=scan;
-$('clear').onclick=()=>{if(confirm('सभी ट्रेड हटाएँ?')){trades=[];save()}};
-renderHistory();scan();setInterval(scan,60000);setInterval(track,15000);
+function clearHistory(){
+ if(confirm("सभी पेपर ट्रेड हटाएँ?")){history=[];saveHistory()}
+}
+$("tf").onchange=()=>scanAll();
+renderHistory();
+scanAll();
+setInterval(scanAll,60000);
+setInterval(track,15000);
 </script>
 </body>
 </html>
