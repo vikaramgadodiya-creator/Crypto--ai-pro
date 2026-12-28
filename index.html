@@ -3,471 +3,548 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Crypto AI Pro — Dynamic Futures Scanner</title>
+<title>Crypto AI Pro - Futures Paper Scanner</title>
 <style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--line:#26344b;--muted:#91a2bb;--green:#19c784;--red:#ff596b;--yellow:#ffc857;--blue:#60a5fa}
 *{box-sizing:border-box}
-body{margin:0;background:#08111f;color:#eaf1ff;font:14px Arial;padding:10px}
-h2,h3{margin:12px 0}
-.card{background:#142137;border:1px solid #30435f;border-radius:10px;padding:11px;margin:9px 0}
-.muted{color:#a8b7d0;font-size:12px}
-button,select{background:#263e61;color:white;border:1px solid #526c91;border-radius:7px;padding:9px}
+body{margin:0;background:var(--bg);color:#edf3ff;font:14px Arial,sans-serif}
+header{padding:16px;background:#101a2d;border-bottom:1px solid var(--line)}
+h1{font-size:21px;margin:0 0 5px}
+.sub,.muted{color:var(--muted);font-size:12px}
+main{padding:12px;max-width:1100px;margin:auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+button,select{background:#1b2a42;color:white;border:1px solid #40536f;border-radius:8px;padding:10px;font-size:13px}
 button{cursor:pointer}
-.good{color:#46e4a0}.bad{color:#ff7777}.wait{color:#ffd36b}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
-.stat{background:#0c192c;padding:9px;border-radius:7px}
-.coin{display:flex;justify-content:space-between;gap:5px;padding:9px 3px;border-bottom:1px solid #30435f;cursor:pointer}
-.price{font-weight:bold;font-size:17px}
-canvas{width:100%;height:280px;background:#091322;border-radius:8px;display:block}
-#tradebox{border:2px solid #3d638d;background:#101d31}
-.pill{font-size:11px;padding:3px 6px;border-radius:8px;background:#263e61}
-.tfrow{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+button.primary{background:#1768bd;border-color:#3989df}
+button:disabled{opacity:.5}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#0b1423;border-radius:9px;padding:10px}
+.stat b{display:block;font-size:19px;margin-top:5px}
+.green{color:var(--green)}.red{color:var(--red)}.yellow{color:var(--yellow)}.blue{color:var(--blue)}
+.coinlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.coin{background:#0b1423;border:1px solid var(--line);border-radius:9px;padding:9px;text-align:left;min-width:0}
+.coin.active{border-color:var(--blue)}
+.coin b{display:block;margin-bottom:4px}
+.coin small{color:var(--muted)}
+.tag{display:inline-block;padding:3px 7px;border-radius:6px;font-size:11px;font-weight:bold;background:#26344b}
+.tag.buy{background:#104a38;color:#69edb6}.tag.sell{background:#582332;color:#ff9eaa}
+.tag.wait{color:#ffe09a;background:#4a3b1b}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.metric{background:#0b1423;padding:9px;border-radius:8px;min-width:0}
+.metric span{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+.metric b{font-size:14px;overflow-wrap:anywhere}
+canvas{width:100%;height:270px;background:#09111e;border-radius:8px;display:block}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{padding:8px 5px;border-bottom:1px solid var(--line);text-align:left}
+.scroll{overflow-x:auto}
+.warning{border-left:4px solid var(--yellow)}
+.good{border-left:4px solid var(--green)}
+.bad{border-left:4px solid var(--red)}
+small{line-height:1.5}
+footer{padding:18px;color:var(--muted);font-size:11px;text-align:center}
+@media(min-width:650px){.coinlist{grid-template-columns:repeat(4,minmax(0,1fr))}.statgrid{grid-template-columns:repeat(6,1fr)}}
 </style>
 </head>
 <body>
+<header>
+  <h1>🚀 Crypto AI Pro</h1>
+  <div class="sub">Binance USDⓈ-M Futures · Live Scanner · Paper Trading Only</div>
+  <div class="row between" style="margin-top:10px">
+    <span id="connection" class="yellow">● कनेक्शन जाँच रहे हैं...</span>
+    <span id="lastScan" class="sub">अभी स्कैन नहीं हुआ</span>
+  </div>
+</header>
 
-<h2>🚀 CRYPTO AI PRO</h2>
-<div class="muted">BINANCE USDⓈ-M PERPETUAL · DYNAMIC PAPER SCANNER</div>
+<main>
+  <section class="panel">
+    <div class="row between">
+      <b>मार्केट कंट्रोल</b>
+      <span class="tag wait" id="mode">PAPER MODE</span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="scanBtn">अभी स्कैन करें</button>
+      <button id="notifyBtn">Notification चालू करें</button>
+      <button id="soundBtn">ध्वनि: बंद</button>
+    </div>
+    <p class="muted" id="status">पहला लाइव स्कैन शुरू करने के लिए बटन दबाएँ।</p>
+    <small class="muted">स्कैन लगभग हर 3 मिनट में होगा। यह सुविधा तभी चलेगी जब यह पेज खुला और इंटरनेट चालू रहेगा।</small>
+  </section>
 
-<div class="card">
-<div class="grid">
-<div>Chart timeframe<br>
-<select id="tf">
-<option>15m</option><option>1h</option>
-<option>2h</option><option>4h</option>
-</select></div>
-<div>Scanner<br><button onclick="scanAll()">अभी स्कैन करें</button></div>
-</div>
-<p id="status" class="muted">मार्केट लोड हो रहा है...</p>
-<div class="grid">
-<div class="stat">कुल पेपर ट्रेड<br><b id="total">0</b></div>
-<div class="stat">T1 हिट<br><b id="t1">0</b></div>
-<div class="stat">T2 हिट<br><b id="t2">0</b></div>
-<div class="stat">SL हिट<br><b id="sl">0</b></div>
-<div class="stat">Active ट्रेड<br><b id="active">0</b></div>
-<div class="stat">T2 सफलता %<br><b id="rate">--</b></div>
-</div>
-</div>
+  <section class="panel">
+    <b>पेपर ट्रेड प्रदर्शन</b>
+    <div class="statgrid" style="margin-top:10px">
+      <div class="stat"><small>कुल ट्रेड</small><b id="sTotal">0</b></div>
+      <div class="stat"><small>Active</small><b id="sActive">0</b></div>
+      <div class="stat"><small>T1 Hit</small><b class="green" id="sT1">0</b></div>
+      <div class="stat"><small>T2 Hit</small><b class="green" id="sT2">0</b></div>
+      <div class="stat"><small>T3 Hit</small><b class="green" id="sT3">0</b></div>
+      <div class="stat"><small>SL Hit</small><b class="red" id="sSL">0</b></div>
+    </div>
+    <p class="muted" id="winRate">T2 सफलता दर: अभी पर्याप्त डेटा नहीं है।</p>
+  </section>
 
-<h3>📊 20-COIN DYNAMIC WATCHLIST</h3>
-<div class="card">
-<div class="muted">BTC और ETH हमेशा स्थायी। बाकी 18 स्लॉट में मजबूत योग्य Futures कॉइन।</div>
-<div id="coins">स्कैन हो रहा है...</div>
-</div>
+  <section class="panel warning">
+    <div class="row between"><b>⚠️ BTC / ETH मार्केट Early Warning</b><span id="marketRisk" class="tag wait">जाँच बाकी</span></div>
+    <p id="marketText" class="muted">BTC और ETH की 5 मिनट की चाल तथा 15 मिनट के ट्रेंड की जाँच होगी।</p>
+  </section>
 
-<h3>📈 LIVE CANDLE CHART</h3>
-<div class="card">
-<b id="chartname">BTCUSDT</b>
-<span class="muted" id="charttf">15m</span>
-<div class="price" id="price">--</div>
-<canvas id="chart" width="700" height="320"></canvas>
-<div class="muted">बंद कैंडल · EMA 9/21</div>
-</div>
+  <section class="panel">
+    <div class="row between">
+      <b>20 कॉइन तक लाइव वॉचलिस्ट</b>
+      <span class="muted" id="coinCount">0 कॉइन</span>
+    </div>
+    <p class="muted">BTC और ETH स्थायी हैं। बाकी जगहों पर मजबूत योग्य अवसर दिखेंगे। कमजोर कॉइन से सूची जबरदस्ती नहीं भरी जाएगी।</p>
+    <div class="coinlist" id="coinList"></div>
+  </section>
 
-<h3>📦 COMPLETE TRADE ANALYSIS</h3>
-<div class="card" id="tradebox">
-<div id="signal">स्कैनिंग...</div><hr>
-<div class="grid">
-<div>Entry<br><b id="entry">--</b></div>
-<div>Stop Loss<br><b id="stop">--</b></div>
-<div>Target 1<br><b id="target1">--</b></div>
-<div>Target 2<br><b id="target2">--</b></div>
-<div>Target 3<br><b id="target3">--</b></div>
-<div>RSI<br><b id="rsi">--</b></div>
-<div>EMA 9<br><b id="ema9">--</b></div>
-<div>EMA 21<br><b id="ema21">--</b></div>
-<div>ATR<br><b id="atr">--</b></div>
-<div>Volume Ratio<br><b id="volume">--</b></div>
-<div>Support<br><b id="support">--</b></div>
-<div>Resistance<br><b id="resistance">--</b></div>
-</div>
-<hr>
-<b>चारों टाइमफ्रेम पुष्टि</b>
-<div id="mtf" class="tfrow muted">--</div>
-<b>Market Analysis</b>
-<p id="analysis" class="muted">डेटा की प्रतीक्षा...</p>
-<b>Early Warning</b>
-<p id="warning" class="wait">अभी कोई चेतावनी नहीं।</p>
-<button onclick="paperTrade()">इस सिग्नल को पेपर ट्रेड में जोड़ें</button>
-</div>
+  <section class="panel">
+    <div class="row between">
+      <b>लाइव चार्ट और ट्रेड विश्लेषण</b>
+      <select id="tf">
+        <option value="15m">15 मिनट</option>
+        <option value="1h">1 घंटा</option>
+        <option value="2h">2 घंटे</option>
+        <option value="4h">4 घंटे</option>
+      </select>
+    </div>
+    <div class="row between" style="margin:10px 0">
+      <div><b id="selectedCoin">BTCUSDT</b> <span id="signalTag" class="tag wait">WAIT</span></div>
+      <span id="signalScore" class="muted">स्कोर --</span>
+    </div>
+    <canvas id="chart" width="900" height="330"></canvas>
+    <p class="muted">चार्ट में कैंडल, EMA 9/21 और Entry, SL तथा Targets की रेखाएँ दिखाई जाती हैं।</p>
+    <div class="grid2" id="tradeMetrics">
+      <div class="metric"><span>Entry</span><b id="entry">--</b></div>
+      <div class="metric"><span>Stop Loss</span><b id="sl">--</b></div>
+      <div class="metric"><span>Target 1</span><b id="t1">--</b></div>
+      <div class="metric"><span>Target 2</span><b id="t2">--</b></div>
+      <div class="metric"><span>Target 3</span><b id="t3">--</b></div>
+      <div class="metric"><span>Live Price</span><b id="livePrice">--</b></div>
+      <div class="metric"><span>RSI</span><b id="rsi">--</b></div>
+      <div class="metric"><span>ATR</span><b id="atr">--</b></div>
+      <div class="metric"><span>EMA 9 / 21</span><b id="ema">--</b></div>
+      <div class="metric"><span>Volume Ratio</span><b id="volume">--</b></div>
+      <div class="metric"><span>Confirmation</span><b id="confirm">--</b></div>
+      <div class="metric"><span>Risk / Reward</span><b id="rr">--</b></div>
+    </div>
+    <p id="analysisText" class="muted">सिग्नल चुनने के बाद विश्लेषण दिखाई देगा।</p>
+    <button class="primary" id="paperBtn" disabled>इस सिग्नल को पेपर ट्रेड में जोड़ें</button>
+    <p class="muted">सिग्नल केवल विश्लेषण है। WAIT का अर्थ है कि अभी नया पेपर ट्रेड न लें।</p>
+  </section>
 
-<h3>🧾 PAPER TRADE HISTORY</h3>
-<div class="card">
-<button onclick="clearHistory()">हिस्ट्री साफ करें</button>
-<div id="history" class="muted">कोई ट्रेड नहीं।</div>
-</div>
+  <section class="panel">
+    <div class="row between"><b>Active Paper Trades</b><span id="activeCount" class="muted">0 Active</span></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>कॉइन / TF</th><th>दिशा</th><th>Entry</th><th>SL</th><th>Live</th><th>स्थिति</th></tr></thead>
+        <tbody id="activeRows"><tr><td colspan="6">अभी कोई Active ट्रेड नहीं।</td></tr></tbody>
+      </table>
+    </div>
+  </section>
 
-<div class="card muted">
-यह केवल पेपर ट्रेडिंग सिस्टम है। स्कोर वास्तविक probability नहीं है। 90% accuracy या Target 2 हिट की गारंटी नहीं है। यह ऐप वास्तविक ऑर्डर नहीं लगाता।
-</div>
+  <section class="panel">
+    <div class="row between">
+      <b>Paper Trade History</b>
+      <button id="clearBtn">हिस्ट्री साफ करें</button>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>कॉइन / TF</th><th>दिशा</th><th>Entry</th><th>नतीजा</th><th>समय</th></tr></thead>
+        <tbody id="historyRows"><tr><td colspan="5">अभी कोई पूरा ट्रेड नहीं।</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel warning">
+    <b>महत्वपूर्ण सीमाएँ</b>
+    <p class="muted">यह ऐप पेपर ट्रेडिंग के लिए है। यह Binance पर असली ऑर्डर नहीं लगाता। अचानक खबर, गैप, तेज स्लिपेज या API देरी से SL हिट हो सकता है। फोन या ब्राउज़र बंद होने पर स्कैनिंग रुक सकती है। क्लाउड बैकएंड बाद में जोड़ना होगा।</p>
+  </section>
+</main>
+<footer>Crypto AI Pro · Paper Trading Only · Data: Binance public market API</footer>
 
 <script>
-const API="https://fapi.binance.com/fapi/v1";
+"use strict";
+
+const API="https://fapi.binance.com";
 const TFS=["15m","1h","2h","4h"];
+const FIXED=["BTCUSDT","ETHUSDT"];
+const STORE="capHistoryV4";
+const OLD=["capHistoryV3","capHistoryV2"];
+let history=[], universe=[], results={}, selected="BTCUSDT";
+let selectedData=null, candles=[], soundOn=false, scanning=false;
+let prices={}, lastNotification="", lastMarketWarning="";
 const $=id=>document.getElementById(id);
+const fmt=n=>Number.isFinite(+n)?(+n).toPrecision(7):"--";
+const pct=n=>(n*100).toFixed(1)+"%";
 
-let universe=[],results={},selected="BTCUSDT",busy=false;
-let history=JSON.parse(localStorage.getItem("capHistoryV3")||localStorage.getItem("capHistoryV2")||"[]");
-
-const fmt=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:8});
-
-async function get(url){
-let r=await fetch(url);
-if(!r.ok)throw Error("Binance API "+r.status);
-return r.json();
+function loadHistory(){
+  try{
+    let raw=localStorage.getItem(STORE);
+    if(raw) history=JSON.parse(raw)||[];
+    else{
+      for(const k of OLD){
+        const old=localStorage.getItem(k);
+        if(old){history=JSON.parse(old)||[];break;}
+      }
+    }
+  }catch(e){history=[];}
+  if(!Array.isArray(history))history=[];
+  saveHistory();
 }
-
-function ema(a,p){
-let k=2/(p+1),v=a[0];
-for(let i=1;i<a.length;i++)v=a[i]*k+v*(1-k);
-return v;
-}
-
-function rsi(a){
-let g=0,l=0;
-for(let i=a.length-14;i<a.length;i++){
-let d=a[i]-a[i-1];
-if(d>0)g+=d;else l-=d;
-}
-return l===0?100:100-100/(1+g/l);
-}
-
-function atr(k){
-let s=0;
-for(let i=k.length-14;i<k.length;i++){
-let h=+k[i][2],l=+k[i][3],p=+k[i-1][4];
-s+=Math.max(h-l,Math.abs(h-p),Math.abs(l-p));
-}
-return s/14;
-}
-
-function analyze(raw){
-let k=raw.slice(0,-1);
-let c=k.map(x=>+x[4]),v=k.map(x=>+x[5]),p=c.at(-1);
-let e9=ema(c.slice(-60),9);
-let e21=ema(c.slice(-60),21);
-let rr=rsi(c),a=atr(k);
-let vr=v.at(-1)/(v.slice(-21,-1).reduce((x,y)=>x+y,0)/20||1);
-let prior=k.slice(-21,-1);
-let support=Math.min(...prior.map(x=>+x[3]));
-let resistance=Math.max(...prior.map(x=>+x[2]));
-let bull=0,bear=0;
-
-if(e9>e21)bull+=2;else bear+=2;
-if(p>e9)bull++;else bear++;
-if(rr>=52&&rr<=68)bull++;
-if(rr<=48&&rr>=32)bear++;
-if(vr>=1.15){
-if(p>+k.at(-1)[1])bull++;
-else bear++;
-}
-if(p>resistance)bull+=2;
-if(p<support)bear+=2;
-
-let side="WAIT";
-if(bull>=5&&bull-bear>=3)side="BUY";
-if(bear>=5&&bear-bull>=3)side="SELL";
-
-let warning="कोई स्पष्ट चेतावनी नहीं";
-if(rr>70)warning="RSI बहुत ऊँचा — BUY में सावधानी";
-else if(rr<30)warning="RSI बहुत नीचे — SELL में सावधानी";
-if(vr<0.7)warning="वॉल्यूम कमजोर — ब्रेकआउट की पुष्टि कम";
-
-return {
-p,e9,e21,rr,a,vr,support,resistance,
-bull,bear,side,score:Math.max(bull,bear),warning,k
-};
-}
-
-function draw(k){
-let c=$("chart"),ctx=c.getContext("2d");
-let w=c.width,h=c.height;
-ctx.clearRect(0,0,w,h);
-ctx.fillStyle="#091322";
-ctx.fillRect(0,0,w,h);
-
-let bars=k.slice(-55);
-let hi=Math.max(...bars.map(x=>+x[2]));
-let lo=Math.min(...bars.map(x=>+x[3]));
-let pad=(hi-lo)*.12||1;
-hi+=pad;lo-=pad;
-let y=p=>h-15-(p-lo)/(hi-lo)*(h-30);
-let step=w/bars.length;
-
-for(let j=0;j<5;j++){
-let yy=15+j*(h-30)/4;
-ctx.strokeStyle="#26364e";
-ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(w,yy);ctx.stroke();
-}
-
-bars.forEach((b,i)=>{
-let x=i*step+step/2,o=+b[1],cl=+b[4];
-let top=y(Math.max(o,cl)),bot=y(Math.min(o,cl));
-ctx.strokeStyle=ctx.fillStyle=cl>=o?"#23d69a":"#ff6575";
-ctx.beginPath();ctx.moveTo(x,y(+b[2]));ctx.lineTo(x,y(+b[3]));ctx.stroke();
-ctx.fillRect(x-step*.27,top,step*.54,Math.max(2,bot-top));
-});
-
-function line(n,color){
-let cs=bars.map(x=>+x[4]),v=cs[0],q=2/(n+1);
-ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
-cs.forEach((z,i)=>{
-v=i?z*q+v*(1-q):z;
-i?ctx.lineTo(i*step+step/2,y(v)):ctx.moveTo(step/2,y(v));
-});
-ctx.stroke();
-}
-line(9,"#f5c451");
-line(21,"#55a8ff");
-}
-
-function renderCoins(){
-let fixed=["BTCUSDT","ETHUSDT"];
-let list=[...fixed,...universe.filter(s=>!fixed.includes(s)).slice(0,18)];
-$("coins").innerHTML=list.map(s=>{
-let x=results[s],st=x?x.side:"SCANNING";
-let cl=st==="BUY"?"good":st==="SELL"?"bad":"wait";
-return `<div class="coin" onclick="selectCoin('${s}')">
-<b>${s}${fixed.includes(s)?" ★":""}</b>
-<span class="${cl}">${st}</span>
-<span class="muted">${x?fmt(x.p):"--"}</span>
-</div>`;
-}).join("");
-}
-
-function renderDetails(){
-let x=results[selected];
-$("chartname").textContent=selected;
-$("charttf").textContent=$("tf").value;
-if(!x){
-$("signal").textContent="इस कॉइन का डेटा उपलब्ध नहीं";
-return;
-}
-$("price").textContent=fmt(x.p);
-draw(x.k);
-
-let cl=x.side==="BUY"?"good":x.side==="SELL"?"bad":"wait";
-$("signal").innerHTML=`<b class="${cl}">${x.side} SIGNAL · ${selected} · ${$("tf").value} · स्कोर ${x.score}</b>`;
-
-let d=x.side==="BUY"?1:x.side==="SELL"?-1:0;
-let sl=x.p-d*x.a*1.5;
-
-$("entry").textContent=d?fmt(x.p):"WAIT";
-$("stop").textContent=d?fmt(sl):"--";
-$("target1").textContent=d?fmt(x.p+d*x.a*1.5):"--";
-$("target2").textContent=d?fmt(x.p+d*x.a*3):"--";
-$("target3").textContent=d?fmt(x.p+d*x.a*4.2):"--";
-
-$("rsi").textContent=x.rr.toFixed(2);
-$("ema9").textContent=fmt(x.e9);
-$("ema21").textContent=fmt(x.e21);
-$("atr").textContent=fmt(x.a);
-$("volume").textContent=x.vr.toFixed(2)+"x";
-$("support").textContent=fmt(x.support);
-$("resistance").textContent=fmt(x.resistance);
-$("warning").textContent=x.warning;
-
-let m=x.mtf||{};
-$("mtf").innerHTML=TFS.map(tf=>
-`<span class="pill">${tf}: ${m[tf]||"जाँच जारी"}</span>`
-).join("");
-
-$("analysis").textContent=
-`EMA ${x.e9>x.e21?"तेजी":"मंदी"}। RSI ${x.rr.toFixed(1)}। वॉल्यूम ${x.vr.toFixed(2)}x। BUY score ${x.bull}, SELL score ${x.bear}। स्कोर probability नहीं है।`;
-}
-
-async function selectCoin(s){
-selected=s;
-if(!results[s])await loadOne(s);
-renderDetails();
-renderCoins();
-}
-
-async function loadOne(s){
-try{
-let tf=$("tf").value;
-let raw=await get(API+`/klines?symbol=${s}&interval=${tf}&limit=100`);
-results[s]=analyze(raw);
-renderDetails();
-}catch(e){
-$("status").textContent="डेटा त्रुटि: "+e.message;
-}
-}
-
-async function analyzeSymbol(s){
-let out={},mtf={};
-for(let tf of TFS){
-try{
-let raw=await get(API+`/klines?symbol=${s}&interval=${tf}&limit=100`);
-let x=analyze(raw);
-out[tf]=x;mtf[tf]=x.side;
-}catch(e){mtf[tf]="N/A";}
-}
-let chosen=out[$("tf").value]||out["1h"];
-if(!chosen)return null;
-chosen.mtf=mtf;
-let agrees=TFS.filter(tf=>mtf[tf]===chosen.side).length;
-chosen.confirmations=agrees;
-if(chosen.side!=="WAIT"&&agrees<2)chosen.side="WAIT";
-chosen.score+=agrees;
-return chosen;
-}
-
-async function scanAll(){
-if(busy)return;
-busy=true;
-$("status").textContent="Binance Futures कॉइन स्कैन हो रहे हैं...";
-try{
-let [info,tick]=await Promise.all([
-get(API+"/exchangeInfo"),
-get(API+"/ticker/24hr")
-]);
-
-let tradable=new Set(info.symbols.filter(x=>
-x.contractType==="PERPETUAL"&&
-x.quoteAsset==="USDT"&&
-x.status==="TRADING"
-).map(x=>x.symbol));
-
-let valid=tick.filter(x=>
-tradable.has(x.symbol)&&+x.quoteVolume>1000000
-);
-
-let ranked=[...valid].sort((a,b)=>+b.quoteVolume-+a.quoteVolume).slice(0,35);
-let movers=[...valid].sort((a,b)=>
-Math.abs(+b.priceChangePercent)-Math.abs(+a.priceChangePercent)
-).slice(0,35);
-
-let candidates=[...new Set([...ranked,...movers].map(x=>x.symbol))];
-let scored=[];
-
-for(let i=0;i<candidates.length;i+=4){
-let batch=await Promise.all(candidates.slice(i,i+4).map(async s=>{
-try{return [s,await analyzeSymbol(s)];}
-catch(e){return [s,null];}
-}));
-batch.forEach(([s,x])=>{if(x)scored.push([s,x]);});
-$("status").textContent=
-`विस्तृत स्कैन ${Math.min(i+4,candidates.length)}/${candidates.length} · चार timeframe जाँच`;
-}
-
-let fixed=["BTCUSDT","ETHUSDT"];
-let eligible=scored.filter(([s,x])=>
-!fixed.includes(s)&&x.side!=="WAIT"
-).sort((a,b)=>b[1].score-a[1].score);
-
-universe=[...fixed,...eligible.slice(0,18).map(z=>z[0])];
-results={};
-scored.forEach(([s,x])=>{
-if(universe.includes(s))results[s]=x;
-});
-
-for(let s of fixed){
-if(!results[s]){
-try{results[s]=await analyzeSymbol(s);}
-catch(e){}
-}
-}
-
-if(!universe.includes(selected))selected="BTCUSDT";
-renderCoins();
-renderDetails();
-
-$("status").textContent=
-`स्कैन पूरा · ${new Date().toLocaleTimeString()} · ${eligible.length} योग्य अवसर · ${universe.length}/20 सूची`;
-
-}catch(e){
-$("status").textContent="डेटा त्रुटि: "+e.message;
-}
-finally{busy=false;}
-}
-
-function paperTrade(){
-let x=results[selected];
-if(!x||!["BUY","SELL"].includes(x.side))
-return alert("इस कॉइन में मजबूत पुष्ट BUY/SELL नहीं है।");
-
-if(x.confirmations<2)
-return alert("कम से कम दो timeframe पुष्टि जरूरी है।");
-
-if(history.some(t=>
-t.s===selected&&t.tf===$("tf").value&&t.status==="ACTIVE"
-))return alert("इसकी सक्रिय पेपर ट्रेड पहले से है।");
-
-let d=x.side==="BUY"?1:-1;
-
-history.unshift({
-s:selected,tf:$("tf").value,side:x.side,
-e:x.p,sl:x.p-d*x.a*1.5,
-t1:x.p+d*x.a*1.5,
-t2:x.p+d*x.a*3,
-t3:x.p+d*x.a*4.2,
-status:"ACTIVE",t1hit:false,t2hit:false,
-created:Date.now()
-});
-saveHistory();
-}
-
-async function track(){
-for(let t of history.filter(x=>
-["ACTIVE","T1 HIT","T2 HIT"].includes(x.status)
-)){
-try{
-let p=+(await get(API+"/ticker/price?symbol="+t.s)).price;
-let up=t.side==="BUY";
-
-if((up&&p<=t.sl)||(!up&&p>=t.sl))t.status="SL";
-else if(!t.t1hit&&((up&&p>=t.t1)||(!up&&p<=t.t1))){
-t.t1hit=true;t.status="T1 HIT";
-}
-else if(!t.t2hit&&((up&&p>=t.t2)||(!up&&p<=t.t2))){
-t.t2hit=true;t.status="T2 HIT";
-}
-else if(t.t2hit&&((up&&p>=t.t3)||(!up&&p<=t.t3))){
-t.status="T3 HIT";
-}
-}catch(e){}
-}
-saveHistory();
-}
-
 function saveHistory(){
-localStorage.setItem("capHistoryV3",JSON.stringify(history));
-renderHistory();
+  try{localStorage.setItem(STORE,JSON.stringify(history.slice(-500)));}catch(e){}
 }
-
+async function getJSON(path){
+  const r=await fetch(API+path,{cache:"no-store"});
+  if(!r.ok)throw new Error("Binance API "+r.status);
+  return r.json();
+}
+function ema(values,period){
+  if(values.length<period)return NaN;
+  let k=2/(period+1),v=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+  for(let i=period;i<values.length;i++)v=values[i]*k+v*(1-k);
+  return v;
+}
+function rsi(values,period=14){
+  if(values.length<=period)return 50;
+  let gain=0,loss=0;
+  for(let i=values.length-period;i<values.length;i++){
+    const d=values[i]-values[i-1];
+    if(d>0)gain+=d;else loss-=d;
+  }
+  if(loss===0)return 100;
+  return 100-100/(1+(gain/period)/(loss/period));
+}
+function atr(data,period=14){
+  if(data.length<=period)return 0;
+  let sum=0;
+  for(let i=data.length-period;i<data.length;i++){
+    const p=data[i-1],c=data[i];
+    sum+=Math.max(c.h-c.l,Math.abs(c.h-p.c),Math.abs(c.l-p.c));
+  }
+  return sum/period;
+}
+function calcLevels(a){
+  const d=a.side==="BUY"?1:-1;
+  const entry=a.price, risk=Math.max(a.atr*1.5,entry*.002);
+  return {entry,sl:entry-d*risk,t1:entry+d*risk*1.25,t2:entry+d*risk*2,t3:entry+d*risk*3};
+}
+function analyze(raw){
+  if(!raw||raw.length<60)return null;
+  const d=raw.slice(0,-1).map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]}));
+  const closes=d.map(x=>x.c), last=d[d.length-1], prev=d[d.length-2];
+  const e9=ema(closes,9),e21=ema(closes,21),rr=rsi(closes),aa=atr(d);
+  const avgVol=d.slice(-21,-1).reduce((s,x)=>s+x.v,0)/20;
+  const vol=avgVol?last.v/avgVol:1;
+  const hi=Math.max(...d.slice(-20,-1).map(x=>x.h));
+  const lo=Math.min(...d.slice(-20,-1).map(x=>x.l));
+  const body=Math.abs(last.c-last.o), range=Math.max(last.h-last.l,1e-12);
+  let buy=0,sell=0,why=[];
+  if(e9>e21){buy+=2;why.push("EMA तेजी");}
+  if(e9<e21){sell+=2;why.push("EMA मंदी");}
+  if(last.c>e9)buy++;else sell++;
+  if(rr>=52&&rr<=68)buy+=2;
+  if(rr<=48&&rr>=32)sell+=2;
+  if(last.c>hi)buy+=2;
+  if(last.c<lo)sell+=2;
+  if(vol>=1.25){if(last.c>last.o)buy++;else if(last.c<last.o)sell++;}
+  if(body/range>.55){if(last.c>last.o)buy++;else sell++;}
+  const side=buy>=sell?"BUY":"SELL", score=Math.max(buy,sell);
+  const diff=Math.abs(buy-sell);
+  const trend=side==="BUY"?(last.c>e21&&e9>e21):(last.c<e21&&e9<e21);
+  const rsiOK=side==="BUY"?(rr>48&&rr<72):(rr<52&&rr>28);
+  const notExtended=Math.abs(last.c-e21)<aa*2.8;
+  const valid=score>=6&&diff>=3&&trend&&rsiOK&&notExtended&&aa>0;
+  const out={side:valid?side:"WAIT",score,price:last.c,atr:aa,rsi:rr,e9,e21,vol,hi,lo,valid,why:why.join(" · "),bars:d};
+  if(valid)Object.assign(out,calcLevels(out));
+  return out;
+}
+async function mapLimit(items,limit,fn){
+  let i=0,active=[];
+  async function worker(){
+    while(i<items.length){
+      const n=i++;
+      try{await fn(items[n],n);}catch(e){}
+    }
+  }
+  for(let j=0;j<Math.min(limit,items.length);j++)active.push(worker());
+  await Promise.all(active);
+}
+function validSymbol(s){
+  return s.endsWith("USDT")&&!/(BULL|BEAR|UP|DOWN|USDC|TUSD|FDUSD|USDP)/.test(s);
+}
+async function getCandles(symbol,tf){
+  return getJSON("/fapi/v1/klines?symbol="+symbol+"&interval="+tf+"&limit=100");
+}
+async function analyzeOne(symbol){
+  const out={};
+  await mapLimit(TFS,2,async tf=>{
+    const raw=await getCandles(symbol,tf);
+    out[tf]=analyze(raw);
+  });
+  const valid=TFS.map(tf=>out[tf]).filter(x=>x&&x.valid);
+  for(const tf of TFS){
+    const a=out[tf];if(!a||!a.valid)continue;
+    const agree=valid.filter(x=>x.side===a.side).length;
+    a.agree=agree;
+    a.eligible=agree>=2;
+    if(!a.eligible)a.side="WAIT";
+  }
+  return out;
+}
+async function marketCheck(){
+  const checks=[];
+  for(const s of FIXED){
+    try{
+      const [raw5,raw15]=await Promise.all([getCandles(s,"5m"),getCandles(s,"15m")]);
+      const a=analyze(raw5),b=analyze(raw15);
+      const risk=a&&b&&((a.side==="SELL"&&a.score>=6&&b.side==="SELL")||(a.side==="BUY"&&a.score>=6&&b.side==="BUY"));
+      checks.push({s,risk,side:a?a.side:"WAIT",score:a?a.score:0});
+    }catch(e){checks.push({s,risk:false,side:"WAIT",score:0});}
+  }
+  const risky=checks.filter(x=>x.risk);
+  if(risky.length){
+    $("marketRisk").textContent="तेज मूवमेंट चेतावनी";
+    $("marketRisk").className="tag wait";
+    $("marketText").textContent=risky.map(x=>x.s+" में 5m/15m "+x.side+" दबाव").join(" · ")+"। नए विपरीत ट्रेड से बचें; यह भविष्यवाणी नहीं, जोखिम चेतावनी है।";
+    if(lastMarketWarning!==$("marketText").textContent){notify("Market Risk Warning",$("marketText").textContent);lastMarketWarning=$("marketText").textContent;}
+  }else{
+    $("marketRisk").textContent="कोई मजबूत चेतावनी नहीं";
+    $("marketRisk").className="tag";
+    $("marketText").textContent="अभी BTC/ETH में इस फिल्टर के अनुसार मजबूत 5m/15m जोखिम संकेत नहीं मिला।";
+  }
+}
+async function scanAll(){
+  if(scanning)return;
+  scanning=true;$("scanBtn").disabled=true;$("status").textContent="Binance Futures मार्केट स्कैन हो रहा है...";
+  try{
+    const [info,tickers]=await Promise.all([
+      getJSON("/fapi/v1/exchangeInfo"),
+      getJSON("/fapi/v1/ticker/24hr")
+    ]);
+    const allowed=new Set(info.symbols.filter(x=>x.contractType==="PERPETUAL"&&x.quoteAsset==="USDT"&&x.status==="TRADING").map(x=>x.symbol));
+    const candidates=tickers.filter(x=>allowed.has(x.symbol)&&validSymbol(x.symbol)).sort((a,b)=>+b.quoteVolume- +a.quoteVolume).slice(0,30).map(x=>x.symbol);
+    universe=FIXED.slice();
+    results={};
+    await marketCheck();
+    await mapLimit(candidates,4,async symbol=>{
+      try{
+        results[symbol]=await analyzeOne(symbol);
+      }catch(e){}
+    });
+    const best=[];
+    for(const [symbol,byTf] of Object.entries(results)){
+      const chosen=byTf[$("tf").value];
+      if(chosen&&chosen.valid&&chosen.eligible)best.push({symbol,a:chosen});
+    }
+    best.sort((x,y)=>y.a.score-y.a.score||y.a.agree-x.a.agree);
+    universe=FIXED.concat(best.map(x=>x.symbol).filter(x=>!FIXED.includes(x)).slice(0,18));
+    for(const s of FIXED){
+      if(!results[s]){
+        try{results[s]=await analyzeOne(s);}catch(e){}
+      }
+    }
+    renderCoins();
+    $("connection").textContent="● Binance से जुड़ा";
+    $("connection").className="green";
+    $("lastScan").textContent="स्कैन: "+new Date().toLocaleTimeString();
+    $("status").textContent="स्कैन पूरा। योग्य अवसर: "+best.length+" · निगरानी कॉइन: "+universe.length;
+    if(!universe.includes(selected))selected="BTCUSDT";
+    await loadSelected();
+  }catch(e){
+    $("connection").textContent="● कनेक्शन/API समस्या";
+    $("connection").className="red";
+    $("status").textContent="डेटा नहीं मिला: "+e.message+"। कुछ देर बाद फिर कोशिश करें।";
+  }finally{
+    scanning=false;$("scanBtn").disabled=false;
+  }
+}
+function renderCoins(){
+  $("coinCount").textContent=universe.length+" कॉइन";
+  $("coinList").innerHTML="";
+  universe.forEach(s=>{
+    const a=results[s]&&results[s][$("tf").value];
+    const side=a&&a.valid&&a.eligible?a.side:"WAIT";
+    const div=document.createElement("button");
+    div.className="coin"+(s===selected?" active":"");
+    div.innerHTML="<b>"+s+"</b><span class='tag "+(side==="BUY"?"buy":side==="SELL"?"sell":"wait")+"'>"+side+"</span><br><small>"+(a?("स्कोर "+a.score+" · "+fmt(a.price)):"स्थायी कॉइन")+"</small>";
+    div.onclick=()=>{selected=s;loadSelected();renderCoins();};
+    $("coinList").appendChild(div);
+  });
+}
+async function loadSelected(){
+  $("selectedCoin").textContent=selected;
+  const tf=$("tf").value;
+  let a=results[selected]&&results[selected][tf];
+  try{
+    const raw=await getCandles(selected,tf);
+    candles=raw.slice(0,-1).map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]}));
+    a=analyze(raw);
+    if(a&&a.valid){
+      const all=results[selected]||{};
+      const agrees=TFS.map(k=>all[k]).filter(x=>x&&x.valid&&x.side===a.side).length;
+      a.agree=agrees;a.eligible=agrees>=2;
+      if(!a.eligible)a.side="WAIT";
+    }
+    selectedData=a;
+    const ticker=await getJSON("/fapi/v1/ticker/price?symbol="+selected);
+    prices[selected]=+ticker.price;
+    renderDetails();
+    drawChart();
+  }catch(e){
+    selectedData=null;renderDetails();
+    $("analysisText").textContent="इस कॉइन का डेटा अभी उपलब्ध नहीं है।";
+  }
+}
+function renderDetails(){
+  const a=selectedData;
+  if(!a){
+    $("signalTag").textContent="WAIT";
+    $("signalTag").className="tag wait";
+    ["entry","sl","t1","t2","t3","livePrice","rsi","atr","ema","volume","confirm","rr"].forEach(id=>$(id).textContent="--");
+    $("signalScore").textContent="स्कोर --";$("paperBtn").disabled=true;
+    return;
+  }
+  const good=a.valid&&a.eligible&&a.side!=="WAIT";
+  $("signalTag").textContent=good?a.side:"WAIT";
+  $("signalTag").className="tag "+(good?(a.side==="BUY"?"buy":"sell"):"wait");
+  $("signalScore").textContent="स्कोर "+a.score+"/10";
+  $("entry").textContent=good?fmt(a.entry):"--";
+  $("sl").textContent=good?fmt(a.sl):"--";
+  $("t1").textContent=good?fmt(a.t1):"--";
+  $("t2").textContent=good?fmt(a.t2):"--";
+  $("t3").textContent=good?fmt(a.t3):"--";
+  $("livePrice").textContent=fmt(prices[selected]||a.price);
+  $("rsi").textContent=a.rsi.toFixed(1);
+  $("atr").textContent=fmt(a.atr);
+  $("ema").textContent=fmt(a.e9)+" / "+fmt(a.e21);
+  $("volume").textContent=a.vol.toFixed(2)+"x";
+  $("confirm").textContent=(a.agree||0)+"/4 टाइमफ्रेम";
+  $("rr").textContent="T2 लगभग 1:2";
+  $("analysisText").textContent=good
+    ?a.side+" सेटअप मिला। "+a.why+". यह पुष्टि-आधारित पेपर सिग्नल है; गारंटी नहीं।"
+    :"अभी WAIT। स्कोर, ट्रेंड या टाइमफ्रेम पुष्टि पर्याप्त नहीं है। कमजोर सिग्नल पर ट्रेड न लें।";
+  $("paperBtn").disabled=!good;
+}
+function drawChart(){
+  const c=$("chart"),ctx=c.getContext("2d"),w=c.width,h=c.height;
+  ctx.clearRect(0,0,w,h);ctx.fillStyle="#09111e";ctx.fillRect(0,0,w,h);
+  if(!candles.length)return;
+  const data=candles.slice(-55),a=selectedData;
+  let min=Math.min(...data.map(x=>x.l)),max=Math.max(...data.map(x=>x.h));
+  if(a&&a.valid&&a.eligible){min=Math.min(min,a.sl,a.t1,a.t2,a.t3);max=Math.max(max,a.sl,a.t1,a.t2,a.t3);}
+  const pad=(max-min)*.08||1;min-=pad;max+=pad;
+  const y=p=>h-20-(p-min)/(max-min)*(h-40);
+  for(let i=0;i<5;i++){let yy=20+i*(h-40)/4;ctx.strokeStyle="#1d2b40";ctx.beginPath();ctx.moveTo(45,yy);ctx.lineTo(w-8,yy);ctx.stroke();}
+  const closes=data.map(x=>x.c);
+  const e9s=[],e21s=[];
+  for(let i=0;i<data.length;i++){e9s.push(ema(closes.slice(0,i+1),9));e21s.push(ema(closes.slice(0,i+1),21));}
+  const step=(w-65)/data.length;
+  data.forEach((x,i)=>{
+    let xx=48+i*step+step/2,yo=y(x.o),yc=y(x.c);
+    ctx.strokeStyle=x.c>=x.o?"#19c784":"#ff596b";ctx.fillStyle=ctx.strokeStyle;
+    ctx.beginPath();ctx.moveTo(xx,y(x.h));ctx.lineTo(xx,y(x.l));ctx.stroke();
+    ctx.fillRect(xx-step*.28,Math.min(yo,yc),Math.max(2,step*.56),Math.max(1,Math.abs(yc-yo)));
+  });
+  function line(vals,color){
+    ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.beginPath();
+    vals.forEach((v,i)=>{if(!Number.isFinite(v))return;let xx=48+i*step+step/2;if(i===0)ctx.moveTo(xx,y(v));else ctx.lineTo(xx,y(v));});
+    ctx.stroke();
+  }
+  line(e9s,"#60a5fa");line(e21s,"#fbbf24");
+  function level(v,label,color){
+    if(!Number.isFinite(v)||v<min||v>max)return;
+    const yy=y(v);ctx.strokeStyle=color;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(45,yy);ctx.lineTo(w-8,yy);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=color;ctx.font="12px Arial";ctx.fillText(label+" "+fmt(v),50,Math.max(12,yy-4));
+  }
+  if(a&&a.valid&&a.eligible){
+    level(a.entry,"ENTRY","#60a5fa");level(a.sl,"SL","#ff596b");
+    level(a.t1,"T1","#19c784");level(a.t2,"T2","#19c784");level(a.t3,"T3","#19c784");
+  }
+}
+function notify(title,msg){
+  if("Notification"in window&&Notification.permission==="granted"){
+    try{new Notification(title,{body:msg});}catch(e){}
+  }
+  if(soundOn){
+    try{const ac=new(window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.frequency.value=720;g.gain.value=.08;o.start();o.stop(ac.currentTime+.18);}catch(e){}
+  }
+}
+function addPaper(){
+  const a=selectedData,tf=$("tf").value;
+  if(!a||!a.valid||!a.eligible||a.side==="WAIT")return;
+  const duplicate=history.some(t=>t.symbol===selected&&t.tf===tf&&t.side===a.side&&t.status==="ACTIVE");
+  if(duplicate){alert("इस कॉइन और टाइमफ्रेम का ऐसा Active पेपर ट्रेड पहले से है।");return;}
+  const levels=calcLevels(a);
+  const trade={id:Date.now()+"-"+Math.random().toString(16).slice(2),symbol:selected,tf,side:a.side,...levels,
+    live:prices[selected]||a.price,t1hit:false,t2hit:false,t3hit:false,status:"ACTIVE",
+    opened:Date.now(),closed:null,score:a.score,agree:a.agree||0};
+  history.unshift(trade);saveHistory();renderHistory();notify("नया पेपर ट्रेड",selected+" "+a.side+" "+tf);
+}
+async function trackTrades(){
+  const active=history.filter(t=>t.status==="ACTIVE");
+  if(!active.length)return;
+  try{
+    const tickers=await getJSON("/fapi/v1/ticker/price");
+    const map=new Map(tickers.map(x=>[x.symbol,+x.price]));
+    let changed=false;
+    active.forEach(t=>{
+      const p=map.get(t.symbol);if(!p)return;
+      t.live=p;
+      const buy=t.side==="BUY";
+      const hit=(level)=>buy?p>=level:p<=level;
+      const stop=(level)=>buy?p<=level:p>=level;
+      // एक polling interval में कई targets पार हों तो सभी दर्ज करें।
+      if(hit(t.t1))t.t1hit=true;
+      if(hit(t.t2))t.t2hit=true;
+      if(hit(t.t3))t.t3hit=true;
+      if(stop(t.sl)){
+        t.status="SL";t.closed=Date.now();
+        notify("Paper Trade SL",t.symbol+" "+t.tf+" SL स्तर छुआ।");
+      }else if(t.t3hit){
+        t.status="T3";t.closed=Date.now();notify("Target 3 Hit",t.symbol+" T3 पहुँचा।");
+      }
+      changed=true;
+    });
+    if(changed){saveHistory();renderHistory();}
+  }catch(e){}
+}
 function renderHistory(){
-let done=history.filter(x=>
-["SL","T3 HIT"].includes(x.status)||x.t2hit
-);
-let wins=history.filter(x=>x.t2hit).length;
-
-$("total").textContent=history.length;
-$("t1").textContent=history.filter(x=>x.t1hit).length;
-$("t2").textContent=wins;
-$("sl").textContent=history.filter(x=>x.status==="SL").length;
-$("active").textContent=history.filter(x=>
-["ACTIVE","T1 HIT","T2 HIT"].includes(x.status)
-).length;
-$("rate").textContent=done.length?
-(wins/done.length*100).toFixed(1)+"%":"--";
-
-$("history").innerHTML=history.length?
-history.slice(0,50).map(x=>
-`${x.s} ${x.side} ${x.tf} · Entry ${fmt(x.e)} · ${x.status} · T2 ${x.t2hit?"HIT":"--"}`
-).join("<br>"):"कोई ट्रेड नहीं।";
+  const active=history.filter(t=>t.status==="ACTIVE");
+  const closed=history.filter(t=>t.status!=="ACTIVE");
+  const t1=history.filter(t=>t.t1hit).length,t2=history.filter(t=>t.t2hit).length,t3=history.filter(t=>t.t3hit).length,sl=history.filter(t=>t.status==="SL").length;
+  $("sTotal").textContent=history.length;$("sActive").textContent=active.length;
+  $("sT1").textContent=t1;$("sT2").textContent=t2;$("sT3").textContent=t3;$("sSL").textContent=sl;
+  const finished=closed.length;
+  $("winRate").textContent=finished>=10
+    ?"बंद ट्रेडों में T2 पहुँचे: "+t2+" / "+finished+" ("+pct(t2/finished)+")। यह पिछला रिकॉर्ड है, भविष्य की गारंटी नहीं।"
+    :"T2 सफलता दर दिखाने के लिए कम-से-कम 10 बंद ट्रेड पूरे होने दें।";
+  $("activeCount").textContent=active.length+" Active";
+  $("activeRows").innerHTML=active.length?active.map(t=>"<tr><td>"+t.symbol+"<br>"+t.tf+"</td><td>"+t.side+"</td><td>"+fmt(t.entry)+"</td><td>"+fmt(t.sl)+"</td><td>"+fmt(t.live)+"</td><td>"+(t.t3hit?"T3":t.t2hit?"T2":t.t1hit?"T1":"ACTIVE")+"</td></tr>").join(""):"<tr><td colspan='6'>अभी कोई Active ट्रेड नहीं।</td></tr>";
+  $("historyRows").innerHTML=closed.length?closed.slice(0,100).map(t=>"<tr><td>"+t.symbol+"<br>"+t.tf+"</td><td>"+t.side+"</td><td>"+fmt(t.entry)+"</td><td>"+(t.status==="SL"?"SL":t.status)+"</td><td>"+new Date(t.closed).toLocaleString()+"</td></tr>").join(""):"<tr><td colspan='5'>अभी कोई पूरा ट्रेड नहीं।</td></tr>";
 }
-
-function clearHistory(){
-if(confirm("सभी पेपर ट्रेड हटाएँ?")){
-history=[];saveHistory();
-}
-}
-
-$("tf").onchange=()=>{if(!busy)scanAll();};
-renderHistory();
+$("scanBtn").onclick=scanAll;
+$("paperBtn").onclick=addPaper;
+$("tf").onchange=()=>{renderCoins();loadSelected();};
+$("notifyBtn").onclick=async()=>{
+  if(!("Notification"in window)){alert("इस ब्राउज़र में Notification उपलब्ध नहीं है।");return;}
+  const p=await Notification.requestPermission();
+  alert(p==="granted"?"Notification अनुमति मिल गई।":"Notification अनुमति नहीं मिली।");
+};
+$("soundBtn").onclick=()=>{soundOn=!soundOn;$("soundBtn").textContent="ध्वनि: "+(soundOn?"चालू":"बंद");};
+$("clearBtn").onclick=()=>{
+  if(confirm("क्या आप पूरी पेपर ट्रेड हिस्ट्री मिटाना चाहते हैं?")){
+    history=[];saveHistory();renderHistory();
+  }
+};
+loadHistory();renderHistory();
 scanAll();
-setInterval(scanAll,180000);
-setInterval(track,15000);
+setInterval(()=>{if(!document.hidden)scanAll();},180000);
+setInterval(()=>{if(!document.hidden)trackTrades();},15000);
+setInterval(()=>{if(!document.hidden&&selected)loadSelected();},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){scanAll();trackTrades();}});
 </script>
 </body>
 </html>
